@@ -1,3 +1,4 @@
+import {obs,rubber,metal,pearl,brass,red,teal,armor,weave,luminous,piece,plate,beam,shell,forge,sentinel,pose,battlePose,lowerBy} from './avatar.js'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -180,41 +181,7 @@ const keyLight=new T.DirectionalLight(0xc7e7ff,1.6)
 keyLight.position.set(-3,5,1);overlay.add(keyLight)
 r.autoClear=false
 // VANTA / original hard-surface kit. Local -Z is forward.
-const obs=0x101824,rubber=0x202b39,metal=0x46546a,pearl=0xe3decf,brass=0xf3b55f,red=0xc63321,teal=0x087984
-const armor=new T.MeshStandardMaterial({vertexColors:true,roughness:.44,metalness:.32})
-const weave=new T.MeshStandardMaterial({vertexColors:true,roughness:.87})
-const luminous=new T.MeshBasicMaterial({vertexColors:true})
-function piece(g,geo,col,x,y,z,m=armor){
- const obj=mesh(g,geo,m,x,y,z);obj.userData.paint=col;return obj
-}
-function plate(g,col,x,y,z,w,h,d,rad=.008,m=armor){
- return piece(g,new RoundedBoxGeometry(w,h,d,1,Math.min(rad,w*.46,h*.46,d*.46)),col,x,y,z,m)
-}
-function beam(g,col,from,to,r1,r2=r1,m=armor,n=12){
- let a=V(...from),b=V(...to),d=b.clone().sub(a)
- let o=piece(g,new T.CylinderGeometry(r2,r1,d.length(),n),col,...a.lerp(b,.5).toArray(),m)
- o.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());return o
-}
-function shell(g,col,x,y,z,rows,m=armor,n=12){
- let verts=[],idx=[]
- for(let [i,[h,w,d,off=0]] of rows.entries()){
-  for(let j=0;j<n;j++){
-   let t=(j+.5)*pi*2/n
-   verts.push(Math.sin(t)*w,h,Math.cos(t)*d+off)
-   if(i){let k=i*n+j,l=i*n+(j+1)%n;idx.push(k-n,l-n,k,k,l-n,l)}
-  }
- }
- for(let j=1,k=(rows.length-1)*n;j<n-1;j++)idx.push(0,j+1,j,k,k+j,k+j+1)
- let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setIndex(idx)
- geo=geo.toNonIndexed();geo.computeVertexNormals()
- return piece(g,geo,col,x,y,z,m)
-}
 const suits=['Vệ binh 07','Bóng đêm','Bão cát'],skins=[['Thủy triều','Cực quang','Hoàng kim'],['Hỏa diệm','Tinh vân','Dung nham']]
-const colors=[
- null,
- new Map([[pearl,0x465577],[red,0x9638cb],[metal,0x273159],[teal,0x573597],[brass,0x6befff],[0xff5727,0x28ffff],[0xff6226,0xc274ff],[0xffdc86,0xebffff]]),
- new Map([[pearl,0xfab553],[red,0x79411c],[metal,0x70504e],[teal,0x98622a],[brass,0xffedb0],[0xff5727,0x65ff98],[0xffdc86,0xedffbb],[0x57fff6,0xffdf75]])
-]
 const gearCache=new Map()
 function variantGun(i,k){
  if(!k)return prototypes[i]
@@ -235,29 +202,8 @@ function variantGun(i,k){
  }
  return gearCache.get(key)
 }
-function changeArmor(id,helm,torso,rig){
- for(let s of [-1,1]){
- if(id===1){
-  // swept sensor fins and a split collar
-  plate(helm,metal,s*.132,.093,.045,.046,.211,.073,.009).rotation.set(.53,0,-s*.18)
-  plate(helm,0xff5727,s*.148,.147,.055,.018,.085,.017,.004,luminous).rotation.x=.53
-  plate(helm,red,s*.087,.062,-.132,.155,.042,.085).rotation.set(.1,-s*.45,s*.25)
-  plate(torso,red,s*.165,.555,-.017,.064,.185,.278,.024).rotation.x=-.42
-  for(let i=0;i<3;i++)plate(rig,metal,s*(.298+.016*i),.017-i*.044,.008,.176,.054,.261,.014).rotation.z=-s*.25
- }else if(id===2){
-  plate(helm,pearl,0,.079,-.118,.312,.047,.202,.02).rotation.x=.12
-  beam(helm,metal,[s*.062,-.094,-.137],[s*.134,-.094,-.168],.054,.046,armor,8)
-  beam(helm,0xff5727,[s*.13,-.094,-.168],[s*.139,-.094,-.174],.024,.024,luminous)
-  plate(rig,pearl,s*.299,-.032,-.004,.195,.202,.283,.035).rotation.z=s*.3
-  for(let i=0;i<3;i++)plate(rig,obs,s*(.257+i*.041),-.013,-.149,.019,.088,.017).rotation.z=-.4
-  plate(torso,red,s*.118,.24,-.168,.124,.136,.064)
-  plate(torso,brass,s*.118,.247,-.205,.099,.013,.008)
-  plate(torso,pearl,s*.145,.39,.221,.095,.32,.108,.02)
- }
- }
-}
 function suitFrom(load){
- let b=sentinel(load[0])
+ let b=sentinel(load[0],prototypes)
  for(let i=0;i<2;i++){
  let g=b.grip.children[i]
  g.clear();g.add(variantGun(i,load[i+1]).clone())
@@ -275,21 +221,6 @@ function equip(){
 }
 
 
-function forge(g,variant=0){
- let batches=new Map()
- for(let o of [...g.children]){
-  if(o.userData.paint==null)continue
-  o.updateMatrix()
-  let geom=o.geometry.index?o.geometry.toNonIndexed():o.geometry
-  geom.applyMatrix4(o.matrix);geom.deleteAttribute('uv')
-  let rgb=new T.Color(colors[variant]?.get(o.userData.paint)??o.userData.paint),arr=new Float32Array(geom.attributes.position.count*3)
-  for(let j=0;j<arr.length;j+=3)rgb.toArray(arr,j)
-  geom.setAttribute('color',new T.BufferAttribute(arr,3))
-  let list=batches.get(o.material)||[];list.push(geom);batches.set(o.material,list);g.remove(o)
- }
- for(let [m,a] of batches)mesh(g,mergeGeometries(a),m,0,0,0)
- return g
-}
 function enamel(i){
  const tex=texture(1024,(c,N)=>{
  let grad=c.createLinearGradient(0,0,N,N)
@@ -445,115 +376,6 @@ function gloves(variant=0){
 for(let model of prototypes){let g=model.clone();hands.add(g);guns.push(g)}
 
 
-// Sentinel: articulated exosuit, origin at eye height
-function sentinel(id=0){
- let supportArm
- let root=new T.Group(),torso=group(root,0,-.78,0),helm=group(torso,0,.78,0),rig=group(torso,0,.48,0),legs=[],knees=[]
- root.name='Sentinel';torso.name='Spine';helm.name='Helmet';rig.name='Shoulder pivot'
- let lit=0xff5727
- shell(torso,obs,0,0,0,[[-.12,.158,.113],[.02,.181,.125],[.21,.151,.127],[.43,.242,.15],[.54,.21,.11]],weave)
- shell(torso,metal,0,0,0,[[.22,.17,.139],[.414,.253,.189],[.513,.221,.154],[.58,.152,.115]])
- shell(torso,obs,0,0,0,[[.526,.139,.134],[.59,.165,.142],[.63,.124,.12]])
- for(let j=0;j<3;j++)plate(torso,j===2?metal:rubber,0,.112+.051*j,-.119,.259+.02*j,.067,.055,.018).rotation.x=-.21
- plate(torso,rubber,0,.017,0,.373,.095,.27,.04)
- plate(torso,brass,0,.021,-.145,.092,.06,.022)
- plate(torso,obs,0,.381,.172,.299,.345,.143,.04)
- for(let j=0;j<5;j++)plate(torso,metal,0,.286+j*.04,.25,.19,.018,.032)
- plate(torso,lit,0,.49,.249,.184,.015,.017,.004,luminous)
- shell(helm,obs,0,0,0,[[-.153,.092,.108,-.04],[-.066,.134,.14,-.026],[.045,.145,.164],[.124,.116,.126],[.154,.06,.078]],armor,16)
- shell(helm,pearl,0,0,0,[[.046,.154,.185],[.087,.147,.17],[.15,.101,.113],[.164,.054,.076]],armor,16)
- plate(helm,obs,0,.11,-.103,.051,.044,.141).rotation.x=.54
- plate(helm,red,0,.15,.022,.04,.038,.155)
- plate(helm,rubber,0,-.096,-.138,.119,.104,.084,.022).rotation.x=.28
- for(let j=0;j<3;j++)plate(helm,obs,0,-.07-j*.021,-.186+j*.006,.084-j*.009,.01,.016)
- plate(torso,obs,0,.424,-.19,.061,.101,.027)
- plate(torso,brass,0,.43,-.206,.038,.038,.009).rotation.z=pi/4
- plate(torso,lit,0,.43,-.213,.02,.02,.009,.003,luminous).rotation.z=pi/4
- for(let s of [-1,1]){
-  let chest=plate(torso,pearl,s*.123,.407,-.138,.208,.156,.069,.023);chest.rotation.set(-.15,s*-.29,s*.19)
-  plate(torso,lit,s*.098,.365,-.183,.157,.014,.024,.004,luminous).rotation.set(0,-s*.31,s*.19)
-  plate(torso,red,s*.171,.478,-.12,.045,.166,.054).rotation.set(-.41,-s*.4,-s*.23)
-  plate(torso,rubber,s*.153,.054,-.117,.087,.126,.079,.013).rotation.y=-s*.24
-  plate(torso,brass,s*.153,.071,-.165,.031,.027,.013)
-  beam(helm,metal,[s*.11,0,0],[s*.161,0,0],.077,.068)
-  beam(helm,brass,[s*.16,0,0],[s*.17,0,0],.044,.044,armor,8)
-  beam(helm,obs,[s*.168,0,0],[s*.175,0,0],.032)
-  plate(helm,pearl,s*.1,-.083,-.109,.049,.135,.059,.016).rotation.set(.36,-s*.52,-s*.41)
-  plate(helm,0x050918,s*.065,.004,-.151,.146,.077,.047,.018).rotation.set(0,-s*.42,s*.18)
-  plate(helm,lit,s*.065,.002,-.178,.134,.024,.018,.005,luminous).rotation.set(0,-s*.42,s*.18)
-  plate(helm,0xffdc86,s*.037,-.004,-.193,.071,.007,.009,.002,luminous).rotation.set(0,-s*.42,s*.18)
-  let thigh=group(root,s*.116,-.842,0),shin=group(thigh,0,-.398,0)
-  thigh.name=s<0?'Thigh.L':'Thigh.R';shin.name=s<0?'Shin.L':'Shin.R'
-  legs.push(thigh);knees.push(shin)
-  shell(thigh,rubber,0,0,0,[[-.43,.081,.081],[-.22,.103,.119],[-.036,.109,.107],[.043,.081,.088]],weave)
-  plate(thigh,metal,s*.017,-.187,-.073,.148,.227,.075,.032).rotation.x=.08
-  plate(thigh,pearl,s*.091,-.163,-.029,.054,.192,.126,.02).rotation.z=s*.08
-  plate(thigh,obs,0,-.255,.004,.218,.041,.219,.017)
-  plate(thigh,red,s*.103,-.199,-.051,.045,.036,.088)
-  shell(shin,obs,0,0,0,[[-.351,.069,.083],[-.174,.09,.101,.012],[-.027,.082,.093],[.044,.07,.07]])
-  plate(shin,pearl,0,-.157,-.078,.13,.219,.064,.029).rotation.x=-.13
-  plate(shin,metal,0,-.017,-.097,.163,.151,.088,.037)
-  plate(shin,lit,0,-.008,-.142,.079,.012,.009,.003,luminous)
-  plate(shin,obs,0,-.338,-.045,.163,.138,.269,.034,weave)
-  plate(shin,metal,0,-.352,-.145,.161,.077,.118,.018)
-  plate(shin,rubber,0,-.39,-.046,.179,.043,.289)
-  let elbow=[s*.29,-.228,s<0?-.19:.023],wrist=s<0?[.019,-.11,-.579]:[.146,-.15,-.247]
-  beam(rig,rubber,[s*.25,0,0],elbow,.091,.075,weave)
-  plate(rig,s<0?red:pearl,s*.274,-.033,-.015,.163,.177,.213,.047).rotation.z=s*.27
-  plate(rig,brass,s*.349,-.044,-.039,.029,.068,.104).rotation.z=s*.29
-  const armStart=rig.children.length
-  beam(rig,metal,elbow,wrist,.089,.064)
-  let mid=V(...elbow).lerp(V(...wrist),.67)
-  beam(rig,pearl,elbow,mid.toArray(),.093,.078)
-  beam(rig,red,mid.toArray(),mid.lerp(V(...wrist),.25).toArray(),.081,.077)
-  plate(rig,obs,...wrist,.109,.111,.136,.042,weave)
- for(let j=0;j<4;j++){
- let off=j*.025
- if(s<0){
- beam(rig,rubber,[.018,-.122,-.624+off],[.146,-.117,-.624+off],.015)
- beam(rig,metal,[.146,-.117,-.624+off],[.169,-.083,-.624+off],.014)
- }else beam(rig,rubber,[.102,-.185+off,-.261],[.161,-.185+off,-.279],.014)
- }
- beam(rig,obs,mid.toArray(),mid.clone().lerp(V(...wrist),.4).toArray(),.082,.078)
- for(let k=0;k<3;k++){
- let u=V(...elbow).lerp(V(...wrist),.2+.09*k)
- beam(rig,metal,u.toArray(),u.lerp(V(...wrist),.027).toArray(),.094-k*.002)
- }
- if(s<0){
-  const parts=rig.children.slice(armStart)
-  supportArm=group(rig,...elbow)
-  const lower=group(supportArm,...elbow.map(n=>-n))
-  lower.add(...parts);forge(lower,id)
- }
- plate(thigh,obs,s*.11,-.154,.011,.045,.153,.13)
- plate(thigh,metal,s*.135,-.139,.011,.015,.089,.102)
- for(let k=0;k<3;k++)plate(shin,rubber,0,-.287-k*.021,-.113,.137,.012,.029)
- for(let k=0;k<3;k++)plate(torso,metal,s*.158,.382+k*.018,-.18,.068,.009,.015).rotation.y=-s*.24
-  forge(thigh,id);forge(shin,id)
- }
- changeArmor(id,helm,torso,rig);forge(helm,id);forge(torso,id);forge(rig,id)
- let grip=group(rig,.118,-.038,-.32);grip.name='Weapon'
- for(let [i,model] of prototypes.entries()){
-  let gun=model.clone();gun.scale.setScalar(.69);gun.visible=i===0;grip.add(gun)
- }
- return {root,torso,helm,rig,legs,knees,grip,supportArm}
-}
-function pose(b,t,speed,pitch,gun,kick=0,jumping=false){
- b.grip.children[0].visible=!gun;b.grip.children[1].visible=!!gun
- b.grip.position.z=-.32+kick*.035
- b.rig.rotation.x=clamp(pitch,-.6,.75)+kick*.067+.012*Math.sin(t)
- b.helm.rotation.x=pitch*.56
- b.torso.rotation.z=.038*Math.sin(t)*speed
- b.torso.position.y=-.78+Math.sin(t*2)*.016*speed
- for(let i=0;i<2;i++){
- let a=t+i*pi
- b.legs[i].rotation.x=jumping?(i?.14:.83):.085+Math.sin(a)*.58*speed
- b.legs[i].rotation.z=(i?1:-1)*.108
- b.knees[i].rotation.x=jumping?-.81:-.143-speed*Math.max(0,Math.cos(a))*.75
- }
-}
-
-
 detail=false
 const flash=glow(hands,0xffbe66,0,.01,-.94,.76)
 const cfg={load:[0,0,0],primary:0,level:2,sens:90,vol:40,quality:1,fps:false,records:[0,0,0,0,0,0],schema:2,practiceBest:0}
@@ -581,7 +403,7 @@ function stickMove(e,f){
  const x=e.clientX-f.x,z=e.clientY-f.y,d=Math.hypot(x,z),r=f.radius
  const speed=Math.pow(clamp((d/r-.08)/.92,0,1),1.18)/Math.max(d,.01)
  axisX=x*speed;axisZ=z*speed
- stick.style.transform='translate3d('+axisX*r+'px,'+axisZ*r+'px,0)'
+ stick.style.transform='translate3d('+axisX*base.offsetWidth*.31+'px,'+axisZ*base.offsetWidth*.31+'px,0)'
 }
 function touchLook(dt){
  const k=1-Math.exp(-dt*92)
@@ -590,6 +412,7 @@ function touchLook(dt){
 }
 if(touch){
 document.body.classList.add('mobile')
+$('sens').parentElement.firstChild.nodeValue='Độ nhạy cảm ứng'
 $('home').querySelector('p[style]').textContent='Xoay ngang. Kéo vùng trái để chạy, vuốt bên phải để ngắm. Giữ Bắn và rê để bám mục tiêu. Nhấn Nhảy lần hai để leo thùng.'
 $('network').querySelector('p').textContent='Cùng Wi-Fi với máy chủ. Xoay ngang điện thoại, nhập tên và vào phòng. Ai hạ 10 đối thủ trước sẽ thắng.'
 $('full').hidden=!document.documentElement.requestFullscreen
@@ -618,6 +441,7 @@ if(act==='reload')loadGun()
 if(act==='swap')change(1-weapon)
 if(act==='jump')requestJump()
 if(act==='dash')requestSlide()
+if(act==='crouch'||act==='prone')setStance(act==='crouch'?1:2)
 if(act==='rank')keys.Tab=true
 if(act==='Q'||act==='E')onkeydown({code:'Key'+act})
 }
@@ -641,6 +465,95 @@ if(f.act==='rank')keys.Tab=false
 }
 addEventListener('blur',()=>{if(mode==='play'){resetPad();shoot=aim=tap=keys.Tab=false}})
 }
+
+// Store centers as viewport fractions so the layout survives fullscreen changes.
+function installLayoutEditor(){
+ const list=$('controlList'),bar=$('layoutBar'),size=$('btnSize'),fade=$('btnFade')
+ const names={move:'Di chuyển',leftFire:'Bắn trái',fire:'Bắn phải',ads:'Ngắm',reload:'Nạp đạn',swap:'Đổi súng',jump:'Nhảy',dash:'Trượt',crouch:'Ngồi',prone:'Nằm',rank:'Điểm',pause:'Tạm dừng',Q:'Tốc độ',E:'Hồi máu'}
+ const controls=new Map(),slot='vanta.pad.v1'
+ let saved={},draft=null,selected,drag,restore
+ for(const el of pad.querySelectorAll('[data-act]')){
+  const key=el.id==='leftFire'?'leftFire':el.dataset.act
+  controls.set(key,el);list.add(new Option(names[key],key))
+ }
+ try{saved=JSON.parse(localStorage.getItem(slot))||{}}catch{}
+ function paint(){
+  if(pad.hidden)return
+  for(const [key,el] of controls){
+   const item=(draft||saved)[key]
+   const style=el.style
+   style.setProperty('--size',clamp(item?.size||100,60,180)/100)
+   style.setProperty('--alpha',1-clamp(item?.fade||0,0,90)/100)
+   for(const prop of ['top','left','bottom','right'])style.removeProperty(prop)
+   if(!item||!el.offsetWidth)continue
+   const rect=el.getBoundingClientRect(),x=rect.width/2+4,y=rect.height/2+4
+   const cx=clamp((item.x??((rect.left+rect.width/2)/innerWidth))*innerWidth,x,innerWidth-x)
+   const cy=clamp((item.y??((rect.top+rect.height/2)/innerHeight))*innerHeight,y,innerHeight-y)
+   style.left=cx-el.offsetWidth/2+'px';style.top=cy-el.offsetHeight/2+'px'
+   style.bottom=style.right='auto'
+  }
+ }
+ function select(key){
+  selected?.classList.remove('selected')
+  list.value=key;selected=controls.get(key);selected.classList.add('selected')
+  const item=draft[key]||{}
+  size.value=item.size||100;fade.value=item.fade||0
+  $('sizeRead').textContent=size.value+'%';$('fadeRead').textContent=fade.value+'%'
+ }
+ function atControl(e){return e.target.closest('[data-act]')}
+ pad.addEventListener('pointerdown',e=>{
+  if(!draft||drag)return
+  const el=atControl(e);if(!el)return
+  e.preventDefault()
+  select(el.id==='leftFire'?'leftFire':el.dataset.act)
+  const b=el.getBoundingClientRect()
+  drag={id:e.pointerId,dx:b.left+b.width/2-e.clientX,dy:b.top+b.height/2-e.clientY}
+  el.setPointerCapture(e.pointerId)
+ })
+ pad.addEventListener('pointermove',e=>{
+  if(!draft||drag?.id!==e.pointerId)return
+  const b=selected.getBoundingClientRect(),rx=b.width/2+4,ry=b.height/2+4
+  const item=draft[list.value]??={}
+  item.x=clamp(e.clientX+drag.dx,rx,innerWidth-rx)/innerWidth
+  item.y=clamp(e.clientY+drag.dy,ry,innerHeight-ry)/innerHeight
+  selected.style.left=item.x*innerWidth-selected.offsetWidth/2+'px'
+  selected.style.top=item.y*innerHeight-selected.offsetHeight/2+'px'
+  selected.style.bottom=selected.style.right='auto'
+ })
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(type,e=>{if(drag?.id===e.pointerId)drag=null})
+ size.oninput=fade.oninput=()=>{
+  const key=list.value
+  draft[key]={...draft[key],size:+size.value,fade:+fade.value}
+  select(key);paint()
+ }
+ list.onchange=()=>select(list.value)
+ $('flipBar').onclick=()=>bar.classList.toggle('low')
+ $('resetLayout').onclick=()=>{draft={};select(list.value);paint()}
+ $('editLayout').onclick=()=>{
+  draft=JSON.parse(JSON.stringify(saved))
+  restore=[$('rank').hidden,$('choices').hidden,pad.classList.contains('tracking')]
+  $('panel').hidden=true
+  resetPad();pad.classList.remove('tracking');pad.classList.add('editing')
+  pad.hidden=bar.hidden=$('rank').hidden=$('choices').hidden=false
+  bar.classList.remove('low');select('fire');paint()
+ }
+ function close(){
+  selected.classList.remove('selected');drag=draft=null
+  pad.classList.remove('editing');pad.classList.toggle('tracking',restore[2])
+  $('rank').hidden=restore[0];$('choices').hidden=restore[1]
+  bar.hidden=pad.hidden=true;$('panel').hidden=false
+ }
+ $('cancelLayout').onclick=close
+ $('applyLayout').onclick=()=>{
+  try{localStorage.setItem(slot,JSON.stringify(draft))}
+  catch{$('layoutHelp').textContent='Không lưu được. Hãy cho phép trình duyệt lưu dữ liệu.';return}
+  saved=draft;close()
+ }
+ addEventListener('resize',()=>requestAnimationFrame(paint))
+ new MutationObserver(paint).observe(pad,{subtree:true,attributes:true,attributeFilter:['hidden']})
+}
+if(touch)installLayoutEditor()
+
 
 function engage(){
 if(!touch)return $('view').requestPointerLock()
@@ -1047,6 +960,7 @@ for(let s of [-1,1]){
  glove.visible=sleeve.visible=false;arms.push({glove,sleeve,s})
 }
 function resetMotion(){
+ stance=crouch=prone=0
  slidePose=slideSpeed=slideLean=carry=slideQueue=boost=dash=0
  climb=null;grabWindow=0;grabHint=false;canGrab=false;grounded=true;grace=jumpQueue=landing=climbLock=0
  for(let a of arms)a.glove.visible=a.sleeve.visible=false
@@ -1060,7 +974,7 @@ const ease=x=>{x=clamp(x,0,1);return x*x*(3-2*x)}
 // Air presses request a ledge, never a second vertical impulse.
 function requestJump(){
  if(mode!=='play'||!hp||climb||(lan&&winner))return
- if(grounded){jumpQueue=.18;return}
+ if(grounded){stance=0;jumpQueue=.18;return}
  grabWindow=.22
  // Evaluate at input time before the next gravity step, including the last airborne frame.
  if(reachableLedge(V(),true)){latch(V());return}
@@ -1098,7 +1012,7 @@ function latch(v){
  grabHint=!!edge
  climb=grabWindow>0?edge:canGrab?reachableLedge(v,false):null
  if(!climb)return false
- grabHint=false;grabWindow=jumpQueue=slideQueue=carry=slidePose=0
+ stance=crouch=prone=0;grabHint=false;grabWindow=jumpQueue=slideQueue=carry=slidePose=0
  vy=boost=reload=kick=ads=0;canGrab=grounded=aim=tap=false
  $('ads').classList.remove('active')
  sound(690,70,.14,.3,'noise');sound(125,60,.14,.25)
@@ -1124,6 +1038,12 @@ function pullUp(dt){
  }
  if(u>=1){p.copy(a.end);resetMotion();landing=.21;climbLock=.08;sw=.18;sound(132,43,.19,.23)}
 }
+let stance=0,crouch=0,prone=0
+function setStance(next){
+ if(mode!=='play'||!grounded||!hp||climb||boost>0||trace||lan&&winner)return
+ stance=stance===next?0:next
+ slideQueue=0
+}
 let slidePose=0,slideSpeed=0,slideLean=0,carry=0,slideQueue=0
 const slideTime=.79,slideDrop=.68,slideCooldown=2.25
 let friction=null
@@ -1142,9 +1062,9 @@ function slideAudio(){
  src.connect(filter);filter.connect(volume);volume.connect(out);src.start();src.stop(t+.79);friction=src
 }
 function requestSlide(){
- if(mode!=='play'||climb||!hp)return
+ if(mode!=='play'||climb||!hp||trace||lan&&winner)return
  if(boost>0){boost=0;slideQueue=0;return}
- if(dash<.14)slideQueue=.16
+ if(dash<.14){stance=0;slideQueue=.16}
 }
 function travel(dt,v){
  if(slideQueue>0&&grounded&&dash<=0&&!climb){
@@ -1167,7 +1087,7 @@ function travel(dt,v){
  }else if(!grounded&&carry>0){
   delta.copy(dashDir).multiplyScalar(carry*dt).addScaledVector(v,dt*2.25)
   carry*=Math.exp(-dt*1.33)
- }else delta.copy(v).multiplyScalar(dt*(aim?3.6:6.5))
+ }else delta.copy(v).multiplyScalar(dt*(aim?3.6:6.5)*(1-.44*crouch-.78*prone))
  const old=p.clone()
  move(p,delta,.46)
  if(boost>0){
@@ -1182,7 +1102,7 @@ function locomotion(dt,v){
  landing=Math.max(0,landing-dt);climbLock-=dt
  if(climb){pullUp(dt);return}
  // Integrate vertical physics at standing eye height, then apply the crouched posture.
- p.y+=slidePose*slideDrop
+ p.y+=slidePose*slideDrop+lowerBy(crouch,prone)
  if(!grounded&&grabWindow>0&&latch(v))return
  if(grounded)grace=.09;else grace-=dt
  if(jumpQueue>0&&grace>0&&climbLock<=0){
@@ -1207,7 +1127,13 @@ function locomotion(dt,v){
  const target=boost>0?ease(Math.min((slideTime-boost+dt)/.135,boost/.22)):0
  slidePose+=(target-slidePose)*(1-Math.exp(-dt*(target>slidePose?31:18)))
  if(slidePose<.001)slidePose=0
- p.y-=slidePose*slideDrop
+ if(!grounded||boost>0)stance=0
+ const blend=1-Math.exp(-dt*(stance===2?10:16))
+ crouch+=(Number(stance===1)-crouch)*blend
+ prone+=(Number(stance===2)-prone)*blend
+ if(crouch<.001)crouch=0
+ if(prone<.001)prone=0
+ p.y-=slidePose*slideDrop+lowerBy(crouch,prone)
 }
 
 function player(dt){
@@ -1218,7 +1144,7 @@ if(reload>.38&&reload-dt<=.38)sound(930,160,.091,.16,"triangle")
 if(reload>0&&(reload-=dt)<=0){ammo[weapon]=capacity[weapon];sound(190,760,.1,.14,'square')}
 let v=V((+!!keys.KeyD)-(+!!keys.KeyA),0,(+!!keys.KeyS)-(+!!keys.KeyW)).normalize().applyAxisAngle(V(0,1,0),yaw)
 if(touch&&Math.hypot(axisX,axisZ)>.08)v=V(axisX,0,axisZ).applyAxisAngle(V(0,1,0),yaw)
-if(touch)$('choices').hidden=lan||training||delay<=0||chosen
+if(touch){const hide=lan||training||delay<=0||chosen;if($('choices').hidden!==hide)$('choices').hidden=hide}
 if(training&&trace){
  v.set(0,0,0);yaw=clamp(yaw,-.86,.86);pitch=clamp(pitch,-.39,.46)
  jumpQueue=slideQueue=0
@@ -1402,7 +1328,7 @@ peers.clear();mode='menu';if(document.pointerLockElement)document.exitPointerLoc
 }
 function transmit(type){
 if(!online||socket?.readyState!==1||!hp||winner)return
-socket.send(JSON.stringify({type,life,x:p.x,y:p.y,z:p.z,yaw,pitch:cam.rotation.x,w:weapon,slide:slidePose,climbing:!!climb,ads:ads>.5,reload:Math.max(0,reload)}))
+socket.send(JSON.stringify({type,life,x:p.x,y:p.y,z:p.z,yaw,pitch:cam.rotation.x,w:weapon,crouch,prone,phase:walk,stride:bob,air:!grounded,slide:slidePose,climbing:!!climb,ads:ads>.5,reload:Math.max(0,reload)}))
 }
 function soldier(a){
 let suit=suitFrom(a.load||[0,0,0]),g=suit.root
@@ -1479,6 +1405,7 @@ let b=peers.get(a.id)
 b.target.set(a.x,a.y,a.z)
 if(b.life!==a.life)b.body.position.copy(b.target)
 b.remaining=Number.isFinite(a.reload)?clamp(a.reload,0,a.w?1.6:1.18):0
+b.crouch=a.crouch||0;b.prone=a.prone||0;b.phase=a.phase||0;b.stride=a.stride||0;b.air=a.air;
 b.slide=a.slide||0;b.climbing=a.climbing;b.pitch=a.pitch;b.weapon=a.w;b.life=a.life;b.body.rotation.y=a.yaw;b.body.visible=b.shade.visible=!!a.hp
 }
 if(webRoom&&(roster.length!==lastCount||online!==lastOnline)){lastCount=roster.length;lastOnline=online;showRoomQR()}
@@ -1490,31 +1417,11 @@ else{hurt-=dt;ttl-=dt;hit-=dt;shoot=tap=false}
 hands.visible=!!hp&&online&&!winner&&!climb
 if((netTime-=dt)<=0){netTime=.032;transmit('move')}
 for(let b of peers.values()){
-let pos=b.body.position,d=pos.distanceTo(b.target)
+let pos=b.body.position
 pos.lerp(b.target,1-Math.exp(-dt*24));b.shade.position.set(pos.x,support(pos)+.014,pos.z)
-b.phase+=dt*(d>.05?10:2);b.blast-=dt;b.flare.visible=b.blast>0
-pose(b,b.phase,Math.min(1,d*2.5),b.pitch,b.weapon,Math.max(0,b.blast)/.075,pos.y>support(pos)+1.79||b.climbing)
-b.torso.rotation.z+=b.slide*.16
-if(b.slide>0){
- b.legs[0].rotation.x+=1.48*b.slide;b.legs[1].rotation.x+=1.98*b.slide
- b.knees[0].rotation.x-=.32*b.slide;b.knees[1].rotation.x-=1.5*b.slide
-}
-// Interpolate between network snapshots, including a final packet lost at the end.
-b.remaining=Math.max(0,(b.remaining||0)-dt)
-const progress=1-b.remaining/(b.weapon?1.6:1.18)
-const ramp=(a,z)=>{const t=clamp((progress-a)/(z-a),0,1);return t*t*(3-2*t)}
-const lift=ramp(0,.22)*(1-ramp(.78,1))
-const reach=ramp(.08,.31)*(1-ramp(.71,.93))
-const pull=ramp(.3,.49)*(1-ramp(.54,.71))
-b.rig.rotation.z=.38*lift
-b.rig.rotation.x+=.29*lift-.09*pull
-b.rig.rotation.y=.17*lift
-b.helm.rotation.x-=.19*lift
-b.supportArm.rotation.x=-.38*reach-.46*pull
-b.supportArm.rotation.y=-.34*reach
-if(b.mag){b.mag.position.y=-.29*pull;b.mag.position.z=.095*pull}
-b.grip.visible=!b.climbing
-if(b.climbing){b.rig.rotation.x=1.13;b.torso.rotation.x=-.21;b.legs[0].rotation.x=1.1}else b.torso.rotation.x=.23*b.slide
+b.blast-=dt;b.flare.visible=b.blast>0
+b.remaining=Math.max(0,b.remaining-dt);battlePose(b)
+
 }
 for(let i=fx.length-1;i>=0;i--){let f=fx[i];if((f.time-=dt)<=0){scene.remove(f.o);fx.splice(i,1)}else if(f.tracer)advanceTracer(f);else f.o.position.addScaledVector(f.v,dt)}
 }
@@ -1542,7 +1449,7 @@ function valid(d){
 try{let d=JSON.parse(localStorage.getItem(slot));if(valid(d))checkpoint=d}catch{}
 function snapshot(){
  if(lan||training||!hp||!['play','pause'].includes(mode))return
- const d={version:2,easy,damageRule:3,level:cfg.level,when:Date.now(),pos:p.toArray(),dir:dashDir.toArray(),ammo:ammo.slice(),notice,critical,chosen,grounded,canGrab,
+ const d={version:2,stance,crouch,prone,easy,damageRule:3,level:cfg.level,when:Date.now(),pos:p.toArray(),dir:dashDir.toArray(),ammo:ammo.slice(),notice,critical,chosen,grounded,canGrab,
  yaw,pitch,vy,hp,score,kills,wave,queue,spawn,delay,weapon,cool,reload,kick,dash,boost,hurt,hit,streak,chain,ads,walk,ttl,elapsed,beat,step,lastHit,sw,bloom,recoil,sway,bob,mod,grace,landing,climbLock,slidePose,slideSpeed,slideLean,carry,
  climb:climb&&{time:climb.time,duration:climb.duration,start:climb.start.toArray(),end:climb.end.toArray(),normal:climb.normal.toArray(),lip:climb.lip.toArray()},
  bots:bots.map(b=>({t:b.t,pos:b.v.toArray(),vel:b.velocity.toArray(),life:b.life,cd:b.cd,seed:b.seed,lift:b.lift||0,flash:b.flash})),
@@ -1552,7 +1459,7 @@ function snapshot(){
  try{localStorage.setItem(slot,JSON.stringify(d));saveFailed=false}catch{saveFailed=true}
 }
 function resumeSolo(d){
- easy=d.easy===true
+ easy=d.easy===true;stance=d.stance||0;crouch=d.crouch||0;prone=d.prone||0
  cfg.level=d.level;$('level').selectedIndex=d.level
  ;({yaw,pitch,vy,hp,score,kills,wave,queue,spawn,delay,weapon,cool,reload,kick,dash,boost,hurt,hit,streak,chain,ads,walk,ttl,elapsed,beat,step,lastHit,sw,bloom,recoil,sway,bob,mod,grace,landing,climbLock,slidePose,slideSpeed,slideLean,carry,chosen,critical,notice,grounded,canGrab}=d)
  ammo=d.ammo.slice();p.fromArray(d.pos);dashDir.fromArray(d.dir)
@@ -1698,7 +1605,10 @@ onmousedown=e=>{if(!touch&&mode==='play'){if(e.button===0){shoot=true;tap=cool<=
 onmouseup=e=>{if(touch)return;if(!e.button)shoot=false;if(e.button===2)aim=false}
 function change(n){if(training&&trace)return;if(!climb&&mode==='play'&&weapon!==n){tap=false;weapon=n;reload=0;sw=.24;sound(440,120,.15,.15,'triangle')}}
 onwheel=()=>change(1-weapon)
-onkeydown=e=>{if(mode!=='play')return;if(e.code==='Tab')e.preventDefault();keys[e.code]=true;if(!e.repeat&&(e.code==='ShiftLeft'||e.code==='ShiftRight'))requestSlide();if(e.code==='Space'&&!e.repeat){e.preventDefault();requestJump()}
+onkeydown=e=>{if(mode!=='play')return;if(e.code==='Tab')e.preventDefault();keys[e.code]=true;if(['ControlLeft','ShiftLeft','KeyZ'].includes(e.code)){
+ e.preventDefault()
+ if(!e.repeat){if(e.code==='ControlLeft')requestSlide();else setStance(e.code==='ShiftLeft'?1:2)}
+}if(e.code==='Space'&&!e.repeat){e.preventDefault();requestJump()}
 if(delay>0&&!chosen&&['KeyQ','KeyE'].includes(e.code)){
 chosen=true
 if(e.code==='KeyQ'){mod++;announce('TĂNG TỐC ĐỘ BẮN')}
@@ -1798,8 +1708,10 @@ if(healTime>0){
 }
 rect(144,h-72,139,11,'#37354b');rect(144,h-72,139*shown/100,11,healTime>0?'#82ffc2':hp<30?red:a)
 rect(144,h-57,139,3,'#364155');rect(144,h-57,139*clamp(1-dash/slideCooldown,0,1),3,a)
-txt(boost>0?'ĐANG TRƯỢT':dash>0?'TRƯỢT   '+dash.toFixed(1)+'s':touch?'TRƯỢT  •  SẴN SÀNG':'TRƯỢT   [SHIFT]',144,h-38,12,boost>0||dash<=0?a:'#bbc4db')
-if(touch){let btn=pad.querySelector('[data-act=dash]');btn.textContent=boost>0?'DỪNG':dash>0?dash.toFixed(1)+'s':'TRƯỢT';btn.style.opacity=dash>0&&boost<=0?'.65':'1'}
+txt(stance===2?(touch?'ĐANG NẰM':'NẰM  •  Z'):stance===1?(touch?'ĐANG NGỒI':'NGỒI  •  SHIFT'):boost>0?'ĐANG TRƯỢT':dash>0?'TRƯỢT   '+dash.toFixed(1)+'s':touch?'TRƯỢT  •  SẴN SÀNG':'TRƯỢT  [CTRL]',144,h-38,12,boost>0||dash<=0?a:'#bbc4db')
+if(touch){
+ $('crouch').classList.toggle('active',stance===1);$('prone').classList.toggle('active',stance===2)
+ let btn=pad.querySelector('[data-act=dash]');btn.textContent=boost>0?'DỪNG':dash>0?dash.toFixed(1)+'s':'TRƯỢT';btn.classList.toggle('cooling',dash>0&&boost<=0)}
 rect(w-281,h-95,249,66,dark);txt(weapon?'02   /   BÚA':'01   /   CHỚP',w-262,h-57,15,a);txt(weapon?'SHOTGUN':'SÚNG TRƯỜNG',w-262,h-39,11)
 txt(String(ammo[weapon]).padStart(2,'0'),w-104,h-48,37,ammo[weapon]<4?red:'white','right');txt('/  '+capacity[weapon],w-95,h-50,17)
 if(lan&&(keys.Tab||winner||!hp)){c.restore();return}

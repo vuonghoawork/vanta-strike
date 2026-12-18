@@ -43,20 +43,20 @@
 <button data-act="fire" id="leftFire" aria-label="Bắn trái">BẮN</button><button data-act="fire">BẮN</button><button id="ads" data-act="ads">NGẮM</button>
 <button data-act="reload">NẠP</button><button data-act="swap">ĐỔI</button>
 <button data-act="jump">NHẢY</button><button data-act="dash">TRƯỢT</button>
-<button data-act="pause">Ⅱ</button><button id="rank" data-act="rank">ĐIỂM</button>
+<button data-act="crouch" id="crouch">NGỒI</button><button data-act="prone" id="prone">NẰM</button><button data-act="pause">Ⅱ</button><button id="rank" data-act="rank">ĐIỂM</button>
 <div id="choices" hidden><button data-act="Q">TỐC ĐỘ</button><button data-act="E">HỒI MÁU</button></div>
 <div id="rotate">Xoay ngang điện thoại để chơi</div></div>
 <div id="panel"><aside id="invite" hidden><small>QUÉT ĐỂ VÀO PHÒNG</small><img alt="QR phòng LAN"><select aria-label="Địa chỉ LAN"></select></aside><main><small>/// &nbsp; ĐỈNH THÁP 07 &nbsp; • &nbsp; SINH TỒN</small>
 <section id="home"><h1 id="title">VANTA<br><em>STRIKE</em></h1>
 <p id="desc"></p><button id="go"></button><button id="newGame" hidden>CHƠI MỚI</button><button id="homeBtn" hidden>←　MÀN HÌNH CHÍNH</button><button id="train">HUẤN LUYỆN　 /　 60 GIÂY</button><button id="multi">NHIỀU NGƯỜI　 /　 LAN</button><section id="shareRoom" hidden><small id="shareCode"></small><input id="sharedURL" readonly><button id="copyLink">SAO CHÉP LINK</button></section><button id="leave" hidden>RỜI PHÒNG</button><div class="row"><button id="cfg">CÀI ĐẶT</button><button id="inspect">TRANG BỊ</button><button id="full">TOÀN MÀN HÌNH</button></div>
-<p style="font-size:.9em">WASD di chuyển　 Shift trượt　 Space nhảy / bấm lại để bám mép<br>Chuột trái bắn　 Chuột phải ngắm　 R nạp đạn<br>1 / 2 đổi súng　 Esc tạm dừng</p><small id="record"></small></section>
+<p style="font-size:.9em">WASD di chuyển　 Ctrl trái trượt　 Shift trái ngồi　 Z nằm　 Space nhảy / bấm lại để bám mép<br>Chuột trái bắn　 Chuột phải ngắm　 R nạp đạn<br>1 / 2 đổi súng　 Esc tạm dừng</p><small id="record"></small></section>
 <section id="network" hidden><h2>Đối kháng LAN</h2><small>2–8 NGƯỜI　 /　 CÁ NHÂN</small><p>Ai hạ 10 đối thủ trước sẽ thắng. Hồi sinh sau 3 giây. Giữ Tab để xem bảng điểm. Esc mở menu, trận đấu vẫn tiếp tục.</p><p id="address"></p><input id="nickname" maxlength="14" placeholder="Tên trong trận" autocomplete="off"><button id="createRoom" hidden>TẠO PHÒNG</button><input id="roomCode" hidden placeholder="Mã phòng 7 ký tự" maxlength="7" autocomplete="off"><button id="join">VÀO PHÒNG →</button><button id="lanKit">TRANG BỊ</button><button id="cancel">QUAY LẠI</button></section><section id="settings" hidden><h2>Cài đặt</h2>
 <label>Độ khó<select id="level"><option>Tân binh</option><option>Thử sức</option><option>Tiêu chuẩn</option><option>Khốc liệt</option><option>Ác mộng</option><option>Địa ngục</option></select></label>
 <label>Độ nhạy chuột<input id="sens" type="range" min="15" max="220"></label>
 <label>Âm lượng<input id="vol" type="range"></label>
 <label>Độ phân giải<select id="quality"><option>Tiết kiệm</option><option>Chuẩn</option><option>Cao</option></select></label>
 <label>Hiển thị FPS<input id="fps" type="checkbox"></label>
-<button id="back">QUAY LẠI</button></section><div id="tip"></div></main><footer>VS &nbsp; // &nbsp; 2.3 &nbsp; ▰▰▰</footer></div>
+<button id="editLayout">CHỈNH BỐ CỤC ĐIỀU KHIỂN</button><button id="back">QUAY LẠI</button></section><div id="tip"></div></main><footer>VS &nbsp; // &nbsp; 2.4 &nbsp; ▰▰▰</footer></div>
 <style>
 #studio{position:fixed;inset:0;touch-action:none;cursor:grab;background:radial-gradient(ellipse at center,transparent 50%,#040a1e99);font-family:Arial}
 #studio nav{position:absolute;bottom:5%;left:50%;transform:translateX(-50%);display:flex;gap:6px;white-space:nowrap}
@@ -158,5 +158,39 @@
 #pad #choices{bottom:3vh}
 </style>
 <aside id="roomQR" hidden><small>QUÉT ĐỂ VÀO PHÒNG</small><img alt="Mã QR mời vào phòng"><strong></strong></aside>
+
+<style>
+#editLayout{display:none;width:100%;margin:0 0 10px;border-color:var(--ice);color:var(--ice)}
+.mobile #editLayout{display:block}
+#pad #crouch{right:calc(var(--edge) + 1.43 * var(--unit));bottom:var(--bottom)}
+#pad #prone{right:calc(var(--edge) + 2.93 * var(--unit));bottom:calc(var(--bottom) + 1.32 * var(--unit))}
+#pad [data-act=fire]:not(#leftFire){bottom:calc(var(--bottom) + 1.16 * var(--unit))}
+#pad .cooling{filter:brightness(.65)}
+#pad.tracking :is(#prone,#crouch){display:none}
+#pad #choices:not([hidden]){display:contents}
+#pad #choices button{position:absolute;bottom:3vh;left:calc(50% - 100px);height:42px}
+#pad #choices [data-act=E]{left:calc(50% + 6px)}
+#pad [data-act]{scale:var(--size,1);opacity:var(--alpha,1)}
+#pad button.pressed{scale:calc(var(--size,1)*.95)}
+#pad.editing{background:linear-gradient(#06122677,#06122677),repeating-linear-gradient(0deg,#fff1 0 1px,transparent 1px 28px),repeating-linear-gradient(90deg,#fff1 0 1px,transparent 1px 28px);z-index:30}
+#pad.editing [data-act]{cursor:grab;touch-action:none}
+#pad.editing .selected{outline:2px solid #80fff3;outline-offset:4px;z-index:2}
+#layoutBar{position:fixed;z-index:31;left:50%;top:max(6px,env(safe-area-inset-top));transform:translateX(-50%);background:#0b172afb;border:1px solid #477d8c;padding:8px;border-radius:12px;width:min(96vw,570px);display:flex;flex-direction:column;gap:7px;font:600 12px 'Segoe UI',sans-serif;box-shadow:0 6px 20px #020b18aa}
+#layoutBar.low{top:auto;bottom:max(6px,env(safe-area-inset-bottom))}
+#layoutBar>div{display:flex;gap:6px;align-items:center}
+#layoutBar label{margin:0;flex:1;display:grid;gap:0;grid-template-columns:auto 1fr;color:#cae6ed}
+#layoutBar input{grid-column:1/-1;width:100%;height:25px;margin:0;touch-action:none}
+#layoutBar output{text-align:right;color:var(--ice)}
+#layoutBar :is(select,button){touch-action:manipulation;padding:7px 9px;letter-spacing:0;border-radius:6px;min-height:34px;font-size:12px;text-align:center}
+#layoutBar select{flex:1;min-width:0;text-align:left}
+#layoutBar #applyLayout{background:var(--ice);color:#061023;min-width:66px}
+#layoutBar #layoutHelp{color:#b0c4d7;font-size:11px;text-align:center}
+@media(orientation:portrait){#layoutBar{display:none}#pad.editing #rotate{z-index:10}}
+</style>
+<section id="layoutBar" hidden>
+<div><select id="controlList" aria-label="Chọn nút"></select><button id="flipBar">↕ Dời bảng</button><button id="resetLayout">Mặc định</button><button id="cancelLayout">Hủy</button><button id="applyLayout">LƯU</button></div>
+<div><label>Kích thước<output id="sizeRead"></output><input id="btnSize" type="range" min="60" max="180" step="5"></label><label>Độ trong suốt<output id="fadeRead"></output><input id="btnFade" type="range" min="0" max="90" step="5"></label></div>
+<span id="layoutHelp">Kéo nút để đổi vị trí. Dời bảng để chỉnh các nút bị che.</span>
+</section>
 
 <script>/*GAME*/</script></html>

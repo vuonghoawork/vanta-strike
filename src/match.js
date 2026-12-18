@@ -1,4 +1,5 @@
-import {Vector3 as V,Ray,Box3,Sphere,Euler} from 'three'
+import {sentinel,battlePose,lowerBy} from './avatar.js'
+import {Vector3 as V,Ray,Box3,Raycaster,Euler} from 'three'
 export function createMatch(wss){
 const blocks=[[-8,-8,5,3,4],[8,8,5,3,4],[8,-8,4,2,5],[-8,8,4,2,5],[-15,0,3,3,6],[15,0,3,3,6],[0,-15,6,1.9,3],[0,15,6,1.9,3],[-5,0,2,1.45,2],[5,0,2,1.45,2]].map(([x,z,w,h,d])=>new Box3(new V(x-w/2,0,z-d/2),new V(x+w/2,h,z+d/2)))
 const surfaces=[...blocks,new Box3(new V(-21,-.1,-21),new V(21,0,21))]
@@ -6,7 +7,23 @@ for(const s of [-1,1]){
  surfaces.push(new Box3(new V(-21,0,s*20.7-.3),new V(21,.8,s*20.7+.3)),new Box3(new V(s*20.7-.3,0,-21),new V(s*20.7+.3,.8,21)))
 }
 const spawns=[[-16,-15],[16,15],[-16,15],[16,-15],[0,9],[0,-9],[-10,0],[10,0]]
-const players=new Map(),ray=new Ray(),point=new V(),sphere=new Sphere()
+const players=new Map(),ray=new Ray(),point=new V(),probe=new Raycaster()
+const bodies=new WeakMap()
+function prepareBody(player,now){
+ let b=bodies.get(player)
+ if(!b){
+  // Build the same armor and limbs as the renderer, without the gun or muzzle flash.
+  b=sentinel(player.load[0])
+  b.root.traverse(o=>{if(o.isMesh){o.geometry.computeBoundingBox();o.geometry.computeBoundingSphere()}})
+  bodies.set(player,b)
+ }
+ Object.assign(b,{...player,weapon:player.w,remaining:Math.max(0,(player.reloadEnd-now)/1000),blast:Math.max(0,.075-(now-(player.fired||0))/1000)})
+ b.root.position.set(player.x,player.y,player.z)
+ b.root.rotation.y=player.yaw
+ battlePose(b)
+ b.root.updateMatrixWorld(true)
+ return b
+}
 let serial=0,reset=0,winner=''
 function send(ws,data){if(ws.readyState===1&&ws.bufferedAmount<65536)ws.send(JSON.stringify(data))}
 function all(data){for(const ws of players.keys())send(ws,data)}
@@ -16,7 +33,7 @@ for(let [x,z] of spawns){
 let dist=Math.min(100,...Array.from(players.values(),b=>b===a||!b.hp?100:Math.hypot(x-b.x,z-b.z)))
 if(dist>best){best=dist;a.x=x;a.z=z}
 }
-Object.assign(a,{hp:100,slide:0,climbing:false,y:1.65,yaw:Math.atan2(a.x,a.z),pitch:0,dead:0,reloadEnd:0,shield:Date.now()+1800,next:0,life:a.life+1})
+Object.assign(a,{hp:100,crouch:0,prone:0,air:false,phase:0,stride:0,fired:0,slide:0,climbing:false,y:1.65,yaw:Math.atan2(a.x,a.z),pitch:0,dead:0,reloadEnd:0,shield:Date.now()+1800,next:0,life:a.life+1})
 }
 function snapshot(){
 let now=Date.now()
@@ -24,7 +41,9 @@ all({type:'state',winner,reset:Math.max(0,reset-now),list:Array.from(players.val
 }
 function shoot(a,m,now){
 if(now<a.next)return
-const paths=[]
+const paths=[],targets=[]
+a.fired=now
+for(const b of players.values())if(b!==a&&b.hp&&b.shield<=now)targets.push([b,prepareBody(b,now)])
 a.next=now+(a.w?615:79);if(players.size>1)a.shield=0
 let start=new V(a.x,a.y,a.z),damage=new Map(),aim=new V(0,0,-1)
 
@@ -35,14 +54,14 @@ let d=aim.clone().set(Math.cos(j*2.4+now)*radius,Math.sin(j*2.4+now)*radius,-1).
 ray.set(start,d)
 let dist=70,target,value
 for(let b of surfaces)if(ray.intersectBox(b,point))dist=Math.min(dist,point.distanceTo(start))
-for(let b of players.values()){
-if(b===a||!b.hp||b.shield>now)continue
-for(let [offset,size] of [[0,.276],[.48,.39],[.94,.34],[1.33,.29]]){
-sphere.set(new V(b.x,b.y-offset*(1-.43*b.slide),b.z),size)
-if(ray.intersectSphere(sphere,point)&&point.distanceTo(start)<dist){
-dist=point.distanceTo(start);target=b;value=a.w?16:offset?24:44
-}
-}
+probe.set(start,d)
+for(const [player,body] of targets){
+ if(ray.distanceSqToPoint(body.root.position)>5)continue
+ probe.far=dist
+ const hit=probe.intersectObject(body.root,true)[0]
+ if(!hit||hit.distance>=dist)continue
+ target=player;dist=hit.distance
+ value=a.w?16:hit.object.parent===body.helm?44:24
 }
 // Endpoint coordinates and contact type: air, scenery, player.
 const end=start.clone().addScaledVector(d,dist)
@@ -72,16 +91,20 @@ if(!a){
 if(m.type!=='join'||players.size>=8)return ws.close(4001)
 let id=++serial,name=String(m.name||'').replace(/[^\p{L}\p{N} _-]/gu,'').trim().slice(0,14)||'Player '+id
 if([...players.values()].some(b=>b.name===name))name=name.slice(0,10)+'-'+id
-a={id,name,life:0,kills:0,deaths:0,w:m.primary===1?1:0,load:[0,1,2].map(i=>[1,2].includes(m.load?.[i])?m.load[i]:0)};spawn(a);players.set(ws,a)
+a={id,name,life:0,kills:0,deaths:0,w:m.primary===1?1:0,load:[0,1,2].map(i=>[1,2].includes(m.load?.[i])?m.load[i]:0)};spawn(a);prepareBody(a,now);players.set(ws,a)
 send(ws,{type:'welcome',id});snapshot();return
 }
 if(!a.hp||reset||m.life!==a.life||![m.x,m.y,m.z,m.yaw,m.pitch].every(Number.isFinite))return
 const slide=Number.isFinite(m.slide)?Math.max(0,Math.min(1,m.slide)):0
-if(Math.abs(m.x)>19.55||Math.abs(m.z)>19.55||m.y+slide*.68<1.64||m.y>6.35||Math.abs(m.pitch)>1.6||Math.abs(m.yaw)>1e6)return
-if(blocks.some(b=>m.y+slide*.68<1.648+b.max.y&&m.x>b.min.x-.44&&m.x<b.max.x+.44&&m.z>b.min.z-.44&&m.z<b.max.z+.44))return
+const unit=v=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):0
+const crouch=unit(m.crouch),prone=Math.min(1-crouch,unit(m.prone))
+const standingY=m.y+slide*.68+lowerBy(crouch,prone)
+if(m.y<.43||standingY>6.36)return
+if(Math.abs(m.x)>19.55||Math.abs(m.z)>19.55||standingY<1.64||m.y>6.35||Math.abs(m.pitch)>1.6||Math.abs(m.yaw)>1e6)return
+if(blocks.some(b=>standingY<1.648+b.max.y&&m.x>b.min.x-.44&&m.x<b.max.x+.44&&m.z>b.min.z-.44&&m.z<b.max.z+.44))return
 if(Math.hypot(m.x-a.x,m.z-a.z)>5+Math.min(12,(now-last)*.009))return
 last=now
-Object.assign(a,{x:m.x,y:m.y,z:m.z,yaw:m.yaw,pitch:m.pitch,slide,climbing:m.climbing===true,w:m.w===1?1:0})
+Object.assign(a,{x:m.x,y:m.y,z:m.z,yaw:m.yaw,pitch:m.pitch,slide,crouch,prone,air:m.air===true,phase:Number.isFinite(m.phase)?m.phase:0,stride:unit(m.stride),climbing:m.climbing===true,w:m.w===1?1:0})
 const remaining=Number.isFinite(m.reload)&&!a.climbing?Math.max(0,Math.min(a.w?1.6:1.18,m.reload)):0
 a.reloadEnd=now+remaining*1000
 if(!remaining&&!a.climbing&&m.type==='fire')shoot(a,m,now)

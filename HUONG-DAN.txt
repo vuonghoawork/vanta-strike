@@ -1,4 +1,7 @@
-VANTA STRIKE 2.3
+VANTA STRIKE 2.4
+Điện thoại • Xoay ngang, mở Cài đặt → Chỉnh bố cục điều khiển. Kéo nút hoặc chọn trong danh sách rồi chỉnh kích thước và độ trong suốt. Dời bảng để chỉnh các nút bị che. Chọn Lưu để dùng lại trên cùng trình duyệt và địa chỉ web. Chọn Mặc định rồi Lưu để đặt lại toàn bộ.
+Tư thế • Nhấn Shift trái để ngồi, Z để nằm, nhấn lại để đứng. Điện thoại có nút Ngồi và Nằm. Vẫn có thể di chuyển chậm, ngắm, bắn hoặc nạp đạn. Nhảy và trượt sẽ thoát tư thế. Bài bám đường cong giữ nguyên vị trí cố định.
+Đấu mạng • Máy chủ kiểm tra đường đạn trên giáp, mũ và chân tay của mô hình 3D theo tư thế. Bắn sượt ngoài nhân vật hoặc chỉ trúng súng không gây sát thương.
 Đấu máy • Chơi mới → Dễ để bắn toàn thân hoặc Khó để chỉ bắn lõi trắng. Mỗi drone có 3 máu. Mỗi viên ghém trúng vùng hợp lệ trừ 1 máu, nên một phát shotgun có thể hạ drone ở cự ly gần. Nhặt hộp dấu cộng để hồi tối đa 32 máu.
 Huấn luyện • Trong Bám đường cong, giữ bắn và rê theo lõi trắng. Mục tiêu tự quay đầu. Điểm xanh đã trúng, điểm cam cần bắn bù khi mục tiêu đi qua. Phủ đủ 137 điểm trên 3 đường để hoàn thành.
 
@@ -15,7 +18,7 @@ Từ mép thùng, hướng về thùng kế tiếp, tiến lên và nhấn Space
 CHƠI TIẾP VÀ TRƯỢT
 Trong trận nhấn Esc, P hoặc nút Ⅱ rồi chọn Màn hình chính. Chơi tiếp khôi phục trận đấu máy đang dở. Chơi mới hỏi xác nhận nếu có bản lưu. Khi kết thúc thắng hoặc thua, bản lưu trận đó được xóa và kỷ lục vẫn được giữ.
 Game lưu một trận đấu máy trên trình duyệt, theo địa chỉ trang. Lưu tự động khoảng 2 giây một lần, khi tạm dừng, ẩn hoặc rời trang. Dùng cùng trình duyệt, cùng hồ sơ và cùng lối tắt để tiếp tục. Huấn luyện và LAN không ghi đè bản lưu. Các trận trước phiên bản 1.7 chưa có dữ liệu để khôi phục.
-Nhấn Shift hoặc chạm TRƯỢT khi ở trên mặt đất. Nhân vật hạ thấp, tiến theo hướng di chuyển và chậm dần. Đổi hướng nhẹ bằng WASD hoặc cần trái. Nhấn lại để dừng, nhảy để giữ đà. Không có miễn sát thương khi trượt. Thanh dưới máu hiển thị thời gian hồi.
+Nhấn Ctrl trái hoặc chạm TRƯỢT khi ở trên mặt đất. Nhân vật hạ thấp, tiến theo hướng di chuyển và chậm dần. Đổi hướng nhẹ bằng WASD hoặc cần trái. Nhấn lại để dừng, nhảy để giữ đà. Không có miễn sát thương khi trượt. Thanh dưới máu hiển thị thời gian hồi.
 
 Mở Vanta Strike trên Desktop để chơi ở http://127.0.0.1:8180/ trên Chrome. Nếu dùng bản ZIP, chạy node Desktop.cjs --open trong thư mục game. Dữ liệu lưu của bản mở trực tiếp từ tệp HTML tách biệt với địa chỉ mới. Vanta Strike LAN mở phòng mạng. Nhấn lại để mở lại trang của phòng đang chạy. Nếu bản cũ còn sử dụng cổng 8181, bản mới có thể sử dụng 8182. Sử dụng mã QR hoặc địa chỉ trên cửa sổ phòng hiện tại.
 TRANG BỊ VÀ LEO THÙNG
@@ -52,7 +55,7 @@ Chọn độ khó trong Cài đặt trước khi vào trận. Nếu bị giật,
 Nếu vừa nhấn Esc, hãy đợi 2 giây trước khi nhấn Tiếp tục để trình duyệt cho phép khóa chuột.
 
 Bảo vệ đỉnh tháp qua 5 đợt. Đợt cuối có drone chỉ huy và quân hộ tống.
-WASD di chuyển, Space nhảy, Shift trượt. Thời gian hồi 2,25 giây.
+WASD di chuyển, Space nhảy, Ctrl trái trượt. Thời gian hồi 2,25 giây.
 Bắn từng loạt ngắn để giữ độ chính xác. Shotgun hiệu quả nhất ở cự ly gần.
 Chuột trái bắn, chuột phải ngắm. R nạp đạn. 1 súng trường, 2 shotgun. Có thể dùng con lăn.
 P hoặc Esc tạm dừng. Chọn Màn hình chính để rời trận.
