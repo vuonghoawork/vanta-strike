@@ -1,0 +1,66 @@
+VANTA STRIKE 1.9   /   Nhảy cao 1,65 m bằng Space hoặc nút Nhảy.
+BÁM MÉP TRÊN KHÔNG
+Từ mép thùng, hướng về thùng kế tiếp, tiến lên và nhấn Space để nhảy. Nhả Space rồi nhấn lại khi thấy gợi ý BÁM MÉP. Trên điện thoại, chạm NHẢY lần nữa. Có thể bấm sớm tối đa 0,18 giây. Nếu không có mép thùng hợp lệ, nhân vật không được đẩy thêm lên không trung. Khi đứng dưới đất và nhảy sát thành thùng, cơ chế tự bám vẫn hoạt động.
+
+CHƠI TIẾP VÀ TRƯỢT
+Trong trận nhấn Esc, P hoặc nút Ⅱ rồi chọn Màn hình chính. Chơi tiếp khôi phục trận đấu máy đang dở. Chơi mới hỏi xác nhận nếu có bản lưu. Khi kết thúc thắng hoặc thua, bản lưu trận đó được xóa và kỷ lục vẫn được giữ.
+Game lưu một trận đấu máy trên trình duyệt, theo địa chỉ trang. Lưu tự động khoảng 2 giây một lần, khi tạm dừng, ẩn hoặc rời trang. Dùng cùng trình duyệt, cùng hồ sơ và cùng lối tắt để tiếp tục. Huấn luyện và LAN không ghi đè bản lưu. Các trận trước phiên bản 1.7 chưa có dữ liệu để khôi phục.
+Nhấn Shift hoặc chạm TRƯỢT khi ở trên mặt đất. Nhân vật hạ thấp, tiến theo hướng di chuyển và chậm dần. Đổi hướng nhẹ bằng WASD hoặc cần trái. Nhấn lại để dừng, nhảy để giữ đà. Không có miễn sát thương khi trượt. Thanh dưới máu hiển thị thời gian hồi.
+
+Mở Vanta Strike trên Desktop để chơi ở http://127.0.0.1:8180/ trên Chrome. Nếu dùng bản ZIP, chạy node Desktop.cjs --open trong thư mục game. Dữ liệu lưu của bản mở trực tiếp từ tệp HTML tách biệt với địa chỉ mới. Vanta Strike LAN mở phòng mạng. Nhấn lại để mở lại trang của phòng đang chạy. Nếu bản cũ còn sử dụng cổng 8181, bản mới có thể sử dụng 8182. Sử dụng mã QR hoặc địa chỉ trên cửa sổ phòng hiện tại.
+TRANG BỊ VÀ LEO THÙNG
+Chọn TRANG BỊ từ menu chính hoặc phòng LAN. Chọn một trong ba nhân vật. Vào Chớp hoặc Búa để chọn skin riêng cho mỗi súng. Bấm Đặt làm súng khởi đầu để chọn súng cầm khi bắt đầu trận và hồi sinh. Vẫn có thể đổi giữa hai súng trong trận. Trang bị không thay đổi sức mạnh. Lựa chọn lưu theo trình duyệt và địa chỉ trang nếu cho phép lưu trữ.
+Hướng mặt về thùng, tiến sát và nhấn Space hoặc chạm Nhảy. Khi với tới mép, nhân vật tự bám và kéo lên. Trong lúc leo, súng được hạ xuống và việc nạp đạn bị ngắt. Có thể tiếp tục nhảy, bắn và trượt trên nóc thùng. Đi qua mép để xuống đất.
+Nếu máy chủ LAN bản cũ đang chạy, dừng bằng Ctrl+C rồi mở lại Vanta Strike LAN. Tải lại trang trên các máy khác.
+Mở Trang bị từ menu. Chọn nhân vật hoặc súng, kéo để xoay và bấm Xuất GLB. GLB xuất theo trang bị đã chọn.
+
+Dùng cùng Wi-Fi riêng tin cậy. Mở Choi-LAN.cmd trên PC và giữ cửa sổ máy chủ mở. Phòng LAN mở tự động. Nếu cần, truy cập http://127.0.0.1:8181/#lan trên PC.
+Trước khi PC vào trận, dùng camera điện thoại quét mã QR trên trang phòng LAN. Có thể nhập địa chỉ Wi-Fi hiện dưới mã vào Chrome hoặc Safari. Chọn đúng địa chỉ Wi-Fi nếu PC có nhiều card mạng. Nhập tên khác nhau và chọn Vào phòng trên cả hai thiết bị.
+Xoay ngang điện thoại. Kéo cần bên trái để di chuyển, vuốt bên phải để nhìn quanh. Giữ BẮN và rê để vừa bắn vừa ngắm. Chạm NGẮM để bật hoặc tắt ngắm. Giữ ĐIỂM để xem bảng điểm.
+Mã QR được tạo cục bộ bằng qrcode-generator, giấy phép MIT trong QR-LICENSE.txt.
+
+HUẤN LUYỆN
+Trong 60 giây, tập bắn bia tĩnh, bám bia di chuyển rồi đổi cự ly, mỗi bài 20 giây. Bia không bắn trả. Tỉ lệ chính xác tính theo lần khai hỏa trúng lõi, kể cả khi nhiều viên đạn ghém cùng trúng.
+Trong huấn luyện và chơi đơn, chỉ viên đạn trúng phần tròn trắng ở giữa mắt drone mới gây sát thương. Viền màu, thân và cánh chặn đạn. Luật sát thương LAN giữ nguyên.
+Chọn Cài đặt > Độ khó trước khi chơi. Sáu mức gồm Tân binh, Thử sức, Tiêu chuẩn, Khốc liệt, Ác mộng và Địa ngục. Mức khó điều chỉnh tốc độ bia tập, chuyển động và hỏa lực của drone cùng máu trùm.
+
+CHƠI ĐƠN VỚI MÁY
+Mở VantaStrike.html bằng Chrome hoặc Edge và chọn Chơi đơn. Không cần Internet hay Node.js.
+
+ĐỐI KHÁNG LAN   /   2–8 người, mỗi người một máy
+1. Chỉ máy chủ cần Node.js 20 trở lên. Nhấp đúp Choi-LAN.cmd và giữ cửa sổ mở.
+2. Trên máy chủ mở http://localhost:8181/ bằng Chrome hoặc Edge.
+3. Máy khác cùng mạng Wi-Fi hoặc LAN mở địa chỉ http://IP-máy-chủ:8181/ được in trong cửa sổ. Nếu có nhiều địa chỉ, chọn IPv4 của card Wi-Fi hoặc Ethernet đang sử dụng, bỏ qua card mạng ảo.
+4. Mỗi người chọn Nhiều người, nhập tên và nhấn Vào phòng. Một máy chủ có một phòng chung. Không cần cài gì trên máy khách.
+5. Hạ 10 đối thủ để thắng. Giữ Tab xem điểm. Hồi sinh sau 3 giây, được bảo vệ 1,8 giây hoặc đến khi khai hỏa. Ván mới bắt đầu sau 8 giây.
+6. P hoặc Esc mở menu. Trận LAN vẫn chạy. Chọn Rời phòng để về menu chính. Ctrl+C ở cửa sổ máy chủ đóng phòng cho tất cả.
+Chỉ chạy trong mạng riêng tin cậy. Nếu Windows hỏi quyền truy cập mạng, chỉ cho phép mạng riêng. Không mở cổng ra Internet. Phòng không có mật khẩu. Nếu không kết nối được, kiểm tra cùng mạng, đúng IP và cổng TCP 8181.
+Thư viện mạng ws dùng giấy phép MIT trong WS-LICENSE.txt.
+VANTA STRIKE  /  ĐỈNH THÁP 07
+Mở VantaStrike.html bằng Chrome hoặc Edge trên máy tính có WebGL 2.
+Chọn độ khó trong Cài đặt trước khi vào trận. Nếu bị giật, thử độ phân giải Tiết kiệm.
+Nếu vừa nhấn Esc, hãy đợi 2 giây trước khi nhấn Tiếp tục để trình duyệt cho phép khóa chuột.
+
+Bảo vệ đỉnh tháp qua 5 đợt. Đợt cuối có drone chỉ huy và quân hộ tống.
+WASD di chuyển, Space nhảy, Shift trượt. Thời gian hồi 2,25 giây.
+Bắn từng loạt ngắn để giữ độ chính xác. Shotgun hiệu quả nhất ở cự ly gần.
+Chuột trái bắn, chuột phải ngắm. R nạp đạn. 1 súng trường, 2 shotgun. Có thể dùng con lăn.
+P hoặc Esc tạm dừng. Chọn Màn hình chính để rời trận.
+Radar đánh dấu drone màu đỏ và hộp hồi máu màu xanh. Ánh sáng ở mắt drone tăng trước khi bắn.
+Hạ liên tiếp trong vòng 3 giây để nhân điểm, tối đa x5.
+Giữa hai đợt, bấm Q tăng tốc độ bắn hoặc E hồi đầy máu trong 6 giây lựa chọn.
+Kỷ lục riêng từng độ khó và tùy chọn được lưu trong trình duyệt nếu trình duyệt cho phép.
+
+Mã nguồn trong src. Để đóng gói lại, mở terminal ở src với Node.js và chạy npm ci rồi npm run build.
+Game dùng Three.js theo giấy phép MIT trong THREE-LICENSE.txt. Không cần Node.js để chơi.
+
+
+
+
+
+
+
+
+
+
+

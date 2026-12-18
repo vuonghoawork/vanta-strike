@@ -1,0 +1,10 @@
+VANTA STRIKE    /    TẠO VÀ CHỈNH MÔ HÌNH
+Ba tệp GLB chứa vật liệu, màu đỉnh và họa tiết được đóng gói. Nhập từng tệp vào Blender bằng File > Import > glTF 2.0. Xem màu ở Material Preview. Sentinel.glb gồm nhân vật cầm Chớp và chuyển động Run 0,68 giây. Các khớp là nhóm vật thể cứng, không có bộ xương Rigify hoặc trọng số da. Gốc tọa độ nhân vật đặt tại mắt, hướng nhìn trong game là -Z. Súng rời dùng tỷ lệ góc nhìn thứ nhất. Khi gắn lên nhân vật dùng tỷ lệ 0,69 ở nhóm Weapon.
+Tệp trong Models là bản xuất để chỉnh ngoài game. Game tạo hình từ mã nguồn, nên thay GLB trong Models không đổi hình trong game.
+
+Quy trình tái tạo trong src/game.js
+1. Sửa bảng màu obs, pearl, brass, red, teal và vật liệu armor, weave. Hàm enamel vẽ họa tiết 1024 x 1024 bằng Canvas. Chỉ số 0 là Chớp, 1 là Búa.
+2. gunModel tạo các bộ phận súng. gloves dựng găng tay góc nhìn thứ nhất. sentinel dựng giáp và các nhóm khớp. pose điều khiển chuyển động trong game. forge gộp hình học theo vật liệu cho từng khớp.
+3. Trong src, chạy npm ci khi cần cài thư viện và npm run build để đóng gói lại. Mở VantaStrike.html, xem Trang bị và kiểm tra ngắm trong Huấn luyện. Bấm Xuất GLB để lưu mô hình mới.
+4. Bản xuất không cần tài khoản hoặc credit. Hoạt ảnh trong trận còn phụ thuộc vào góc ngắm, nhảy, đổi vũ khí và độ giật từ mã game. GLB nhân vật chỉ đóng gói chu kỳ chạy.
+

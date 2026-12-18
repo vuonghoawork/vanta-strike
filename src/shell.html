@@ -1,0 +1,108 @@
+<!doctype html><html lang="vi"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta charset="utf-8"><title>VANTA STRIKE • Đỉnh tháp 07</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101222;color:white;font:16px "Segoe UI",Arial,sans-serif;overflow:hidden;user-select:none;--ice:#71fff1;--hot:#ff664c}canvas{position:fixed;inset:0}#panel{position:fixed;inset:0;background:linear-gradient(90deg,#080c1dfc,#090c1edd 28%,transparent 70%),linear-gradient(0deg,#070a18b0,transparent 35%);display:flex;align-items:center;padding-left:7vw}main{width:clamp(340px,34vw,610px);font-size:clamp(13px,1.1vw,20px)}h1{font:italic 1000 min(8vw,14vh)/.81 Arial;letter-spacing:-.075em;margin:3vh 0 4vh -0.06em}em{color:var(--hot)}b,small,button{font-weight:800;letter-spacing:.13em}small{color:var(--ice)}p{line-height:1.6;color:#cad1e4;margin:2vh 0 3vh}button,select{cursor:pointer;color:white;font:inherit;font-weight:bold;padding:1.6vh 1.3em;background:#191f34cc;border:1px solid #ffffff40;text-align:left}button:hover,select:hover{background:#39415b}button{letter-spacing:.07em}#go{background:var(--ice);color:#0b1523;display:flex;justify-content:space-between;width:100%;font-size:1.15em;clip-path:polygon(0 0,100% 0,100% 73%,96% 100%,0 100%);margin-bottom:1vh}#go:hover{background:white}.row,label{display:flex;gap:8px;align-items:center} .row>*{flex:1}label{justify-content:space-between;margin:2vh 0}input{accent-color:var(--ice);width:44%}select{background:#15192b}footer{position:absolute;bottom:4vh;right:4vw;color:#fff;font:bold 13px monospace;letter-spacing:.17em}#settings{padding:2vh 0}#tip{color:#ffca88} [hidden]{display:none!important}@media(max-height:590px){main{transform:scale(.79);transform-origin:left center}}
+#train,#multi,#leave,#join,#nickname{width:100%;margin-bottom:1vh}#multi,#join{color:var(--ice);border-color:#71fff188}#nickname{background:#090f20;color:white;border:1px solid #6bb8b4;padding:15px;font:inherit}#address{user-select:text}main{max-height:97vh;overflow:auto;scrollbar-width:thin}h1{padding-left:.06em;margin-left:0}#leave{color:#ff9777}#train{color:#ffbb87}main{padding-right:4px}h1{font-size:min(8vw,12vh)}main p{margin:1.5vh 0 2vh}</style><canvas id="view"></canvas><canvas id="hud"></canvas>
+<style>
+#invite{position:absolute;right:6vw;top:50%;transform:translateY(-50%);padding:22px;background:#090d20ed;text-align:center;border:1px solid #71fff177;border-radius:12px;user-select:text}
+#invite img{display:block;width:212px;margin:14px auto;image-rendering:pixelated}
+#invite select{display:block;margin:auto;padding:6px;font-size:14px}
+.mobile #panel{padding:0 5vw;background:linear-gradient(90deg,#080c1dfa 15%,#090c1eda 43%,transparent)}
+.mobile main{transform:none;width:min(90vw,410px);max-height:96dvh;padding:6px 8px;overscroll-behavior:contain}
+.mobile h1{font-size:clamp(40px,11vh,68px);margin:8px 0 14px}
+.mobile footer,.mobile #invite{display:none}
+.mobile #panel button{padding:10px 12px;font-size:13px}
+.mobile input,.mobile select{font-size:16px}
+.mobile #panel p{line-height:1.35;margin:8px 0}
+.mobile h2{margin:6px 0}
+.mobile #nickname{padding:9px}
+.mobile #network,.mobile #home{font-size:13px}
+.mobile #panel #address{color:var(--ice)}
+.mobile #pad,.mobile canvas{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#pad{position:fixed;inset:0;--unit:clamp(40px,12vh,68px);--edge:max(12px,env(safe-area-inset-right));--bottom:16vh}
+#pad button,#base{display:grid;place-items:center;position:absolute;width:var(--unit);height:var(--unit);border-radius:50%;padding:0;border:1px solid #c4ffff85;background:#06132699;letter-spacing:0;font:bold clamp(10px,2.5vh,15px) Arial}
+#pad button.pressed,#pad button.active{color:#081031;background:#71fff1}
+#base{left:max(6vw,env(safe-area-inset-left));bottom:var(--bottom);height:calc(2.55 * var(--unit));width:calc(2.55 * var(--unit))}
+#stick{width:42%;height:42%;background:#71fff18c;border:2px solid #92fff6;border-radius:50%;pointer-events:none}
+#pad [data-act=fire]{right:calc(var(--edge) + var(--unit) * 1.2);bottom:calc(var(--bottom) + var(--unit) * .96);width:calc(1.5 * var(--unit));height:calc(1.5 * var(--unit));background:#d34727ae;border:2px solid #ffb598;font-size:14px}
+#pad [data-act=fire].pressed{background:#ff7249}
+#ads{right:var(--edge);bottom:calc(var(--bottom) + var(--unit) * 1.47)}
+#pad [data-act=jump]{right:var(--edge);bottom:var(--bottom)}
+#pad [data-act=reload]{right:calc(var(--edge) + var(--unit) * 2.65);bottom:var(--bottom)}
+#pad [data-act=swap]{right:calc(var(--edge) + var(--unit) * 3.85);bottom:var(--bottom)}
+#pad [data-act=dash]{left:calc(6vw + var(--unit) * 2.7);bottom:var(--bottom)}
+#pad [data-act=pause]{top:3vh;right:18vw}
+#pad [data-act=rank]{top:3vh;left:24vw}
+#choices{position:absolute;left:50%;transform:translateX(-50%);bottom:10vh;display:flex;gap:12px}
+#pad #choices button{position:static;width:94px;border-radius:8px}
+#rotate{display:none}
+@media(orientation:portrait){.mobile #rotate{display:grid;place-items:center;position:absolute;inset:0;background:#080e20f5;text-align:center;color:#71fff1}.mobile #panel{background:#080c1de0}.mobile #pad [data-act=pause]{z-index:2}}
+@media(max-height:450px){.mobile #home p[style],.mobile #home #record{display:none}.mobile #home h1 br{display:none}.mobile #home h1{font-size:38px}.mobile #panel button{padding:8px 10px}.mobile #panel main{padding-block:0}}
+</style>
+<div id="pad" hidden>
+<div id="base" data-act="move"><div id="stick"></div></div>
+<button data-act="fire">BẮN</button><button id="ads" data-act="ads">NGẮM</button>
+<button data-act="reload">NẠP</button><button data-act="swap">ĐỔI</button>
+<button data-act="jump">NHẢY</button><button data-act="dash">TRƯỢT</button>
+<button data-act="pause">Ⅱ</button><button id="rank" data-act="rank">ĐIỂM</button>
+<div id="choices" hidden><button data-act="Q">TỐC ĐỘ</button><button data-act="E">HỒI MÁU</button></div>
+<div id="rotate">Xoay ngang điện thoại để chơi</div></div>
+<div id="panel"><aside id="invite" hidden><small>QUÉT ĐỂ VÀO PHÒNG</small><img alt="QR phòng LAN"><select aria-label="Địa chỉ LAN"></select></aside><main><small>/// &nbsp; ĐỈNH THÁP 07 &nbsp; • &nbsp; SINH TỒN</small>
+<section id="home"><h1 id="title">VANTA<br><em>STRIKE</em></h1>
+<p id="desc"></p><button id="go"></button><button id="newGame" hidden>CHƠI MỚI</button><button id="homeBtn" hidden>←　MÀN HÌNH CHÍNH</button><button id="train">HUẤN LUYỆN　 /　 60 GIÂY</button><button id="multi">NHIỀU NGƯỜI　 /　 LAN</button><button id="leave" hidden>RỜI PHÒNG</button><div class="row"><button id="cfg">CÀI ĐẶT</button><button id="inspect">TRANG BỊ</button><button id="full">TOÀN MÀN HÌNH</button></div>
+<p style="font-size:.9em">WASD di chuyển　 Shift trượt　 Space nhảy / bấm lại để bám mép<br>Chuột trái bắn　 Chuột phải ngắm　 R nạp đạn<br>1 / 2 đổi súng　 Esc tạm dừng</p><small id="record"></small></section>
+<section id="network" hidden><h2>Đối kháng LAN</h2><small>2–8 NGƯỜI　 /　 CÁ NHÂN</small><p>Ai hạ 10 đối thủ trước sẽ thắng. Hồi sinh sau 3 giây. Giữ Tab để xem bảng điểm. Esc mở menu, trận đấu vẫn tiếp tục.</p><p id="address"></p><input id="nickname" maxlength="14" placeholder="Tên trong trận" autocomplete="off"><button id="join">VÀO PHÒNG →</button><button id="lanKit">TRANG BỊ</button><button id="cancel">QUAY LẠI</button></section><section id="settings" hidden><h2>Cài đặt</h2>
+<label>Độ khó<select id="level"><option>Tân binh</option><option>Thử sức</option><option>Tiêu chuẩn</option><option>Khốc liệt</option><option>Ác mộng</option><option>Địa ngục</option></select></label>
+<label>Độ nhạy chuột<input id="sens" type="range" min="15" max="220"></label>
+<label>Âm lượng<input id="vol" type="range"></label>
+<label>Độ phân giải<select id="quality"><option>Tiết kiệm</option><option>Chuẩn</option><option>Cao</option></select></label>
+<label>Hiển thị FPS<input id="fps" type="checkbox"></label>
+<button id="back">QUAY LẠI</button></section><div id="tip"></div></main><footer>VS &nbsp; // &nbsp; 1.9 &nbsp; ▰▰▰</footer></div>
+<style>
+#studio{position:fixed;inset:0;touch-action:none;cursor:grab;background:radial-gradient(ellipse at center,transparent 50%,#040a1e99);font-family:Arial}
+#studio nav{position:absolute;bottom:5%;left:50%;transform:translateX(-50%);display:flex;gap:6px;white-space:nowrap}
+#studio button{font-size:clamp(10px,1vw,16px);padding:12px 15px}
+#studio .selected{background:var(--ice);color:#11182f}
+#saveKit{position:absolute;right:4%;top:calc(6% + 51px);color:var(--ice)}#exitStudio{position:absolute;right:4%;top:6%}
+#caption{position:absolute;left:4%;top:7%;font:bold italic clamp(20px,3vw,54px) Arial;letter-spacing:-.04em}
+#caption small{display:block;font:700 clamp(10px,1vw,15px) Arial;letter-spacing:.13em;margin-bottom:8px}
+#home .row button{padding:1.3vh .55em;font-size:.83em;text-align:center}
+</style>
+<div id="studio" hidden><div id="caption"><small>VANTA　 /　 KÉO ĐỂ XOAY</small><span id="assetName"></span></div><button id="saveKit">XUẤT GLB</button><button id="exitStudio">×　ĐÓNG</button>
+<style>
+#outfit{position:absolute;left:4%;top:31%;display:grid;gap:9px;width:clamp(162px,19vw,255px)}
+#outfit button,#lanKit{display:block;width:100%;margin-bottom:5px;letter-spacing:.03em}
+#outfit .picked{border:1px solid var(--ice);color:var(--ice);background:#093738de}
+#primary{color:#ffca86}
+#kitInfo{font-size:11px;letter-spacing:.05em;line-height:1.6}
+#studio nav button{padding:11px 16px}
+#assetName{text-transform:uppercase}
+#caption{pointer-events:none}
+@media(max-width:900px),(max-height:540px){
+#outfit{top:26%;left:2%;width:145px;gap:3px}
+#outfit button,#studio nav button{font-size:10px;padding:8px 5px}
+#kitInfo{font-size:9px}
+#caption{top:4%;left:2%}
+#studio nav{bottom:2%}
+#studio #saveKit,#studio #exitStudio{font-size:10px;padding:8px}
+}
+@media(orientation:portrait){
+#outfit{top:auto;bottom:13%;width:96%;left:2%;text-align:center}
+#variants{display:flex;gap:4px}
+#outfit button{text-align:center}
+#caption{top:3%;font-size:16px}
+#studio #saveKit{top:8%}#studio #exitStudio{top:2%}
+}
+</style>
+<div id="outfit"><div id="variants"></div><button id="primary"></button><small id="kitInfo"></small></div>
+<nav><button>NHÂN VẬT</button><button>CHỚP</button><button>BÚA</button></nav></div>
+<style>
+#newGame,#homeBtn{width:100%;margin-bottom:1vh;color:#fff;border-color:#809abe;background:#172236df}
+#newGame:hover,#homeBtn:hover{background:#334968}
+#replace{width:min(410px,92vw);padding:26px;color:white;border:1px solid #5e7398;background:#0c1326}
+#replace::backdrop{background:#030618cf;backdrop-filter:blur(6px)}
+#replace h2{margin:0 0 10px}
+#replace p{font-size:15px;margin:12px 0 22px}
+#replace button{font-size:13px;text-align:center}
+#accept{background:#ff865e;color:#171424}
+</style><dialog id="replace"><h2>Bắt đầu trận mới?</h2><p>Trận mới sẽ thay thế bản lưu đấu máy hiện tại. Kỷ lục và trang bị vẫn được giữ.</p><div class="row"><button id="keep" autofocus>QUAY LẠI</button><button id="accept">CHƠI MỚI</button></div></dialog>
+<script>/*GAME*/</script></html>
