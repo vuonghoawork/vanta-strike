@@ -1,4 +1,7 @@
-VANTA STRIKE 2.4
+VANTA STRIKE 2.5
+Góc nhìn • Vào Cài đặt → Góc nhìn để chọn thứ nhất hoặc thứ ba qua vai. Camera thu lại khi sát tường. Đạn vẫn xuất phát từ phía người chơi, nên vật chắn trước người có thể chặn phát bắn dù camera nhìn qua được.
+Toàn màn hình • Chạm biểu tượng góc trên bên phải. Khi chuột đang khóa trong trận, nhấn F. Dùng Esc hoặc nút trong menu để thoát. Chỉ hiện trên trình duyệt hỗ trợ.
+Đấu mạng • Máy chủ đối chiếu tư thế đã hiển thị lúc bắn trong giới hạn 550 ms, giữ nguyên giáp hồi sinh. Súng trường bắn theo tâm, shotgun tính từng viên ghém. Tia lửa đã tắt trong đấu mạng. Đeo tai nghe stereo để phân biệt tiếng súng, nạp đạn, bước chân, trượt và tiếp đất theo hướng và khoảng cách.
 Điện thoại • Xoay ngang, mở Cài đặt → Chỉnh bố cục điều khiển. Kéo nút hoặc chọn trong danh sách rồi chỉnh kích thước và độ trong suốt. Dời bảng để chỉnh các nút bị che. Chọn Lưu để dùng lại trên cùng trình duyệt và địa chỉ web. Chọn Mặc định rồi Lưu để đặt lại toàn bộ.
 Tư thế • Nhấn Shift trái để ngồi, Z để nằm, nhấn lại để đứng. Điện thoại có nút Ngồi và Nằm. Vẫn có thể di chuyển chậm, ngắm, bắn hoặc nạp đạn. Nhảy và trượt sẽ thoát tư thế. Bài bám đường cong giữ nguyên vị trí cố định.
 Đấu mạng • Máy chủ kiểm tra đường đạn trên giáp, mũ và chân tay của mô hình 3D theo tư thế. Bắn sượt ngoài nhân vật hoặc chỉ trúng súng không gây sát thương.

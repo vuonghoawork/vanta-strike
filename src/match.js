@@ -1,3 +1,4 @@
+import {samplePose,framePair} from './timeline.js'
 import {sentinel,battlePose,lowerBy} from './avatar.js'
 import {Vector3 as V,Ray,Box3,Raycaster,Euler} from 'three'
 export function createMatch(wss){
@@ -9,7 +10,7 @@ for(const s of [-1,1]){
 const spawns=[[-16,-15],[16,15],[-16,15],[16,-15],[0,9],[0,-9],[-10,0],[10,0]]
 const players=new Map(),ray=new Ray(),point=new V(),probe=new Raycaster()
 const bodies=new WeakMap()
-function prepareBody(player,now){
+function prepareBody(player,now,state=player){
  let b=bodies.get(player)
  if(!b){
   // Build the same armor and limbs as the renderer, without the gun or muzzle flash.
@@ -17,9 +18,9 @@ function prepareBody(player,now){
   b.root.traverse(o=>{if(o.isMesh){o.geometry.computeBoundingBox();o.geometry.computeBoundingSphere()}})
   bodies.set(player,b)
  }
- Object.assign(b,{...player,weapon:player.w,remaining:Math.max(0,(player.reloadEnd-now)/1000),blast:Math.max(0,.075-(now-(player.fired||0))/1000)})
- b.root.position.set(player.x,player.y,player.z)
- b.root.rotation.y=player.yaw
+ Object.assign(b,{...state,weapon:state.w,remaining:state.reload||0,blast:state.blast||0})
+ b.root.position.set(state.x,state.y,state.z)
+ b.root.rotation.y=state.yaw
  battlePose(b)
  b.root.updateMatrixWorld(true)
  return b
@@ -35,21 +36,41 @@ if(dist>best){best=dist;a.x=x;a.z=z}
 }
 Object.assign(a,{hp:100,crouch:0,prone:0,air:false,phase:0,stride:0,fired:0,slide:0,climbing:false,y:1.65,yaw:Math.atan2(a.x,a.z),pitch:0,dead:0,reloadEnd:0,shield:Date.now()+1800,next:0,life:a.life+1})
 }
+const history=[]
+let seq=0
 function snapshot(){
 let now=Date.now()
-all({type:'state',winner,reset:Math.max(0,reset-now),list:Array.from(players.values(),({reloadEnd,...a})=>({ ...a,reload:Math.max(0,(reloadEnd-now)/1000),dead:Math.max(0,a.dead-now),shield:a.shield>now}))})
+const frame={type:'state',seq:++seq,at:now,winner,reset:Math.max(0,reset-now),list:Array.from(players.values(),({reloadEnd,...a})=>({ ...a,blast:Math.max(0,.075-(now-a.fired)/1000),reload:Math.max(0,(reloadEnd-now)/1000),dead:Math.max(0,a.dead-now),shield:a.shield>now}))}
+history.push(frame);while(history.length>32||now-history[0].at>650)history.shift()
+all(frame)
 }
 function shoot(a,m,now){
-if(now<a.next)return
+if(now<a.next-22)return
+const pair=framePair(history,m.view,now)
+if(m.view&&!pair)return
 const paths=[],targets=[]
 a.fired=now
-for(const b of players.values())if(b!==a&&b.hp&&b.shield<=now)targets.push([b,prepareBody(b,now)])
-a.next=now+(a.w?615:79);if(players.size>1)a.shield=0
+for(const b of players.values()){
+ if(b===a||!b.hp||b.shield>now)continue
+ let state=b
+ if(pair){
+  const [lo,hi,t]=pair
+  const last=hi.list.find(s=>s.id===b.id)
+  if(!last||last.life!==b.life||!last.hp||last.shield)continue
+  state=samplePose(lo.list.find(s=>s.id===b.id),last,t)
+ }
+ targets.push([b,prepareBody(b,now,state)])
+}
+a.next=Math.max(a.next,now)+(a.w?615:79);if(players.size>1)a.shield=0
 let start=new V(a.x,a.y,a.z),damage=new Map(),aim=new V(0,0,-1)
 
 let rotation=new Euler(a.pitch,a.yaw,0,'YXZ')
+if(Array.isArray(m.aim)&&m.aim.length===3&&m.aim.every(Number.isFinite)){
+ const dir=new V(...m.aim).normalize()
+ if(dir.dot(aim.clone().applyEuler(rotation))>.35)rotation.set(Math.asin(dir.y),Math.atan2(-dir.x,-dir.z),0,'YXZ')
+}
 for(let j=0;j<(a.w?10:1);j++){
-let radius=a.w?Math.sqrt(j/9)*(m.ads?.068:.099):m.ads?.001:.006
+let radius=a.w?Math.sqrt(j/9)*(m.ads?.068:.099):0
 let d=aim.clone().set(Math.cos(j*2.4+now)*radius,Math.sin(j*2.4+now)*radius,-1).normalize().applyEuler(rotation)
 ray.set(start,d)
 let dist=70,target,value
@@ -120,7 +141,7 @@ for(let a of players.values()){a.kills=a.deaths=0;spawn(a)}
 }
 for(let a of players.values())if(a.dead&&now>=a.dead&&!reset)spawn(a)
 snapshot()
-},50)
+},33)
 interval.unref?.();return ()=>clearInterval(interval)
 
 }

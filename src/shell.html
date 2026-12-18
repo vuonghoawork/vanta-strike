@@ -54,9 +54,10 @@
 <label>Độ khó<select id="level"><option>Tân binh</option><option>Thử sức</option><option>Tiêu chuẩn</option><option>Khốc liệt</option><option>Ác mộng</option><option>Địa ngục</option></select></label>
 <label>Độ nhạy chuột<input id="sens" type="range" min="15" max="220"></label>
 <label>Âm lượng<input id="vol" type="range"></label>
+<label>Góc nhìn<select id="camera"><option>Thứ nhất</option><option>Thứ ba • Qua vai</option></select></label>
 <label>Độ phân giải<select id="quality"><option>Tiết kiệm</option><option>Chuẩn</option><option>Cao</option></select></label>
 <label>Hiển thị FPS<input id="fps" type="checkbox"></label>
-<button id="editLayout">CHỈNH BỐ CỤC ĐIỀU KHIỂN</button><button id="back">QUAY LẠI</button></section><div id="tip"></div></main><footer>VS &nbsp; // &nbsp; 2.4 &nbsp; ▰▰▰</footer></div>
+<button id="editLayout">CHỈNH BỐ CỤC ĐIỀU KHIỂN</button><button id="back">QUAY LẠI</button></section><div id="tip"></div></main><footer>VS &nbsp; // &nbsp; 2.5 &nbsp; ▰▰▰</footer></div>
 <style>
 #studio{position:fixed;inset:0;touch-action:none;cursor:grab;background:radial-gradient(ellipse at center,transparent 50%,#040a1e99);font-family:Arial}
 #studio nav{position:absolute;bottom:5%;left:50%;transform:translateX(-50%);display:flex;gap:6px;white-space:nowrap}
@@ -193,4 +194,11 @@
 <span id="layoutHelp">Kéo nút để đổi vị trí. Dời bảng để chỉnh các nút bị che.</span>
 </section>
 
+<style>
+#screenBtn{position:fixed;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));width:42px;height:42px;padding:9px;z-index:12;display:grid;place-items:center;background:#091327c9;border:1px solid #bbffff69;color:#cbfff8;border-radius:12px;touch-action:manipulation}
+#screenBtn:hover{background:#104457}
+#screenBtn svg{pointer-events:none;width:100%;height:100%}
+body:has(#studio:not([hidden])) #screenBtn{display:none}
+</style>
+<button hidden id="screenBtn" title="Toàn màn hình (F)" aria-label="Toàn màn hình"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15"/></svg></button>
 <script>/*GAME*/</script></html>
