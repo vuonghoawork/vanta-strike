@@ -48,15 +48,15 @@
 <div id="rotate">Xoay ngang điện thoại để chơi</div></div>
 <div id="panel"><aside id="invite" hidden><small>QUÉT ĐỂ VÀO PHÒNG</small><img alt="QR phòng LAN"><select aria-label="Địa chỉ LAN"></select></aside><main><small>/// &nbsp; ĐỈNH THÁP 07 &nbsp; • &nbsp; SINH TỒN</small>
 <section id="home"><h1 id="title">VANTA<br><em>STRIKE</em></h1>
-<p id="desc"></p><button id="go"></button><button id="newGame" hidden>CHƠI MỚI</button><button id="homeBtn" hidden>←　MÀN HÌNH CHÍNH</button><button id="train">HUẤN LUYỆN　 /　 60 GIÂY</button><button id="multi">NHIỀU NGƯỜI　 /　 LAN</button><button id="leave" hidden>RỜI PHÒNG</button><div class="row"><button id="cfg">CÀI ĐẶT</button><button id="inspect">TRANG BỊ</button><button id="full">TOÀN MÀN HÌNH</button></div>
+<p id="desc"></p><button id="go"></button><button id="newGame" hidden>CHƠI MỚI</button><button id="homeBtn" hidden>←　MÀN HÌNH CHÍNH</button><button id="train">HUẤN LUYỆN　 /　 60 GIÂY</button><button id="multi">NHIỀU NGƯỜI　 /　 LAN</button><section id="shareRoom" hidden><small id="shareCode"></small><input id="sharedURL" readonly><button id="copyLink">SAO CHÉP LINK</button></section><button id="leave" hidden>RỜI PHÒNG</button><div class="row"><button id="cfg">CÀI ĐẶT</button><button id="inspect">TRANG BỊ</button><button id="full">TOÀN MÀN HÌNH</button></div>
 <p style="font-size:.9em">WASD di chuyển　 Shift trượt　 Space nhảy / bấm lại để bám mép<br>Chuột trái bắn　 Chuột phải ngắm　 R nạp đạn<br>1 / 2 đổi súng　 Esc tạm dừng</p><small id="record"></small></section>
-<section id="network" hidden><h2>Đối kháng LAN</h2><small>2–8 NGƯỜI　 /　 CÁ NHÂN</small><p>Ai hạ 10 đối thủ trước sẽ thắng. Hồi sinh sau 3 giây. Giữ Tab để xem bảng điểm. Esc mở menu, trận đấu vẫn tiếp tục.</p><p id="address"></p><input id="nickname" maxlength="14" placeholder="Tên trong trận" autocomplete="off"><button id="join">VÀO PHÒNG →</button><button id="lanKit">TRANG BỊ</button><button id="cancel">QUAY LẠI</button></section><section id="settings" hidden><h2>Cài đặt</h2>
+<section id="network" hidden><h2>Đối kháng LAN</h2><small>2–8 NGƯỜI　 /　 CÁ NHÂN</small><p>Ai hạ 10 đối thủ trước sẽ thắng. Hồi sinh sau 3 giây. Giữ Tab để xem bảng điểm. Esc mở menu, trận đấu vẫn tiếp tục.</p><p id="address"></p><input id="nickname" maxlength="14" placeholder="Tên trong trận" autocomplete="off"><button id="createRoom" hidden>TẠO PHÒNG</button><input id="roomCode" hidden placeholder="Mã phòng 7 ký tự" maxlength="7" autocomplete="off"><button id="join">VÀO PHÒNG →</button><button id="lanKit">TRANG BỊ</button><button id="cancel">QUAY LẠI</button></section><section id="settings" hidden><h2>Cài đặt</h2>
 <label>Độ khó<select id="level"><option>Tân binh</option><option>Thử sức</option><option>Tiêu chuẩn</option><option>Khốc liệt</option><option>Ác mộng</option><option>Địa ngục</option></select></label>
 <label>Độ nhạy chuột<input id="sens" type="range" min="15" max="220"></label>
 <label>Âm lượng<input id="vol" type="range"></label>
 <label>Độ phân giải<select id="quality"><option>Tiết kiệm</option><option>Chuẩn</option><option>Cao</option></select></label>
 <label>Hiển thị FPS<input id="fps" type="checkbox"></label>
-<button id="back">QUAY LẠI</button></section><div id="tip"></div></main><footer>VS &nbsp; // &nbsp; 1.9 &nbsp; ▰▰▰</footer></div>
+<button id="back">QUAY LẠI</button></section><div id="tip"></div></main><footer>VS &nbsp; // &nbsp; 2.1 &nbsp; ▰▰▰</footer></div>
 <style>
 #studio{position:fixed;inset:0;touch-action:none;cursor:grab;background:radial-gradient(ellipse at center,transparent 50%,#040a1e99);font-family:Arial}
 #studio nav{position:absolute;bottom:5%;left:50%;transform:translateX(-50%);display:flex;gap:6px;white-space:nowrap}
@@ -104,5 +104,27 @@
 #replace p{font-size:15px;margin:12px 0 22px}
 #replace button{font-size:13px;text-align:center}
 #accept{background:#ff865e;color:#171424}
-</style><dialog id="replace"><h2>Bắt đầu trận mới?</h2><p>Trận mới sẽ thay thế bản lưu đấu máy hiện tại. Kỷ lục và trang bị vẫn được giữ.</p><div class="row"><button id="keep" autofocus>QUAY LẠI</button><button id="accept">CHƠI MỚI</button></div></dialog>
+</style><style>
+#lessons{color:white;width:min(470px,94vw);background:#0d152b;border:1px solid #41dcda;padding:clamp(14px,3vh,30px)}
+#lessons::backdrop{background:#020617cf;backdrop-filter:blur(5px)}
+#lessons h2{margin:0 0 14px}
+#lessons button{display:block;width:100%;font-size:15px;color:var(--ice);margin-top:9px;letter-spacing:.04em}
+#lessons span{display:block;font-size:13px;letter-spacing:0;line-height:1.5;color:#cddbeb;font-weight:400;margin-top:5px}
+#pad.tracking #base,#pad.tracking button:is([data-act="jump"],[data-act="dash"],[data-act="swap"],[data-act="reload"]){display:none}
+</style>
+<dialog id="lessons"><h2>Huấn luyện</h2>
+<button id="classic">01　BẮN BIA　 /　 60 GIÂY<span>Bia tĩnh, bia di động và thay đổi cự ly.</span></button>
+<button id="tracking">02　BÁM ĐƯỜNG CONG<span>Mục tiêu di chuyển liên tục. Bám theo lõi trắng và bắn bù các điểm cam khi mục tiêu quay lại. Phủ xanh cả 3 đường để hoàn thành.</span></button>
+<button id="lessonBack">←　QUAY LẠI</button></dialog>
+<style>
+#createRoom,#roomCode,#sharedURL,#copyLink{width:100%;background:#102538;color:#73fff2;padding:10px;border:1px solid #55b8ba;font-size:15px;margin-bottom:8px}
+#roomCode{text-transform:uppercase}#sharedURL{user-select:text}#network p{margin:8px 0}#shareRoom{margin:8px 0}
+#soloPick{width:min(440px,94vw);background:#0d1427;color:white;border:1px solid #65eee5;padding:22px}
+#soloPick::backdrop{background:#050c21cb;backdrop-filter:blur(6px)}
+#soloPick button{display:block;width:100%;margin-top:10px;font-size:15px;color:var(--ice)}
+#soloPick span{display:block;font-size:13px;font-weight:400;letter-spacing:0;line-height:1.4;color:#c5cfeb;margin-top:6px}#soloPick #hard{color:#ffa26e}
+</style><dialog id="soloPick"><small>ĐẤU ĐƠN　 /　 CHỌN KIỂU BẮN</small>
+<button id="easy">DỄ　 •　 TOÀN THÂN<span>Bắn trúng bất kỳ phần nào của drone. Mỗi viên ghém trúng đích đều được tính.</span></button>
+<button id="hard">KHÓ　 •　 LÕI TRẮNG<span>Chỉ đạn trúng lõi trắng mới gây sát thương. Cần 3 viên trúng để hạ drone.</span></button>
+<button id="soloBack">← QUAY LẠI</button></dialog><dialog id="replace"><h2>Bắt đầu trận mới?</h2><p>Trận mới sẽ thay thế bản lưu đấu máy hiện tại. Kỷ lục và trang bị vẫn được giữ.</p><div class="row"><button id="keep" autofocus>QUAY LẠI</button><button id="accept">CHƠI MỚI</button></div></dialog>
 <script>/*GAME*/</script></html>

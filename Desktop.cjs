@@ -1,6 +1,6 @@
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path')
 const host='127.0.0.1',port=8180,url='http://'+host+':'+port+'/'
-const html=path.join(__dirname,'VantaStrike.html')
+const html=path.join(__dirname,'index.html')
 const marker='VantaStrike-Desktop-1'
 function openPage(){
  if(!process.argv.includes('--open'))return
@@ -14,7 +14,7 @@ const server=http.createServer((req,res)=>{
  if(req.headers.host!==host+':'+port||!['GET','HEAD'].includes(req.method)){res.writeHead(403);return res.end()}
  if(req.url!=='/'){res.writeHead(404);return res.end()}
  fs.readFile(html,'utf8',(err,page)=>{
-  if(err){res.writeHead(500);return res.end('VantaStrike.html unavailable')}
+  if(err){res.writeHead(500);return res.end('index.html unavailable')}
   res.setHeader('Content-Type','text/html; charset=utf-8')
   res.end(page.replace('<title>','<meta name="vanta-local" content="1"><title>'))
  })

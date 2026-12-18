@@ -1,6 +1,14 @@
-VANTA STRIKE 1.9   /   Nhảy cao 1,65 m bằng Space hoặc nút Nhảy.
+﻿VANTA STRIKE 2.1
+Đấu máy • Chơi mới → Dễ để bắn toàn thân hoặc Khó để chỉ bắn lõi trắng. Mỗi drone có 3 máu. Mỗi viên ghém trúng vùng hợp lệ trừ 1 máu, nên một phát shotgun có thể hạ drone ở cự ly gần. Nhặt hộp dấu cộng để hồi tối đa 32 máu.
+Huấn luyện • Trong Bám đường cong, giữ bắn và rê theo lõi trắng. Mục tiêu tự quay đầu. Điểm xanh đã trúng, điểm cam cần bắn bù khi mục tiêu đi qua. Phủ đủ 137 điểm trên 3 đường để hoàn thành.
+
+CHƠI ONLINE TRÊN MÁY TÍNH VÀ ĐIỆN THOẠI
+Mở https://vuonghoawork.github.io/vanta-strike/ → Nhiều người → nhập tên → Tạo phòng. Nhấn Esc hoặc Ⅱ rồi Sao chép link gửi bạn bè. Người nhận mở link, nhập tên rồi vào phòng, hoặc tự nhập mã 7 ký tự. Giữ tab chủ phòng mở suốt trận, tối đa 8 người. Chỉ chia sẻ với bạn bè. Phòng dùng PeerJS để kết nối WebRTC trực tiếp. Nếu mạng chặn kết nối, thử mạng khác hoặc dùng LAN khi cùng Wi-Fi.
+Leo thùng • Nhấn Space hoặc chạm Nhảy lần hai khi đang rơi sát cạnh thùng, hướng mặt về mép. Game kiểm tra ngay khi nhấn kể cả khi sắp chạm đất.
+
+Nhảy cao 1,65 m bằng Space hoặc nút Nhảy.
 BÁM MÉP TRÊN KHÔNG
-Từ mép thùng, hướng về thùng kế tiếp, tiến lên và nhấn Space để nhảy. Nhả Space rồi nhấn lại khi thấy gợi ý BÁM MÉP. Trên điện thoại, chạm NHẢY lần nữa. Có thể bấm sớm tối đa 0,18 giây. Nếu không có mép thùng hợp lệ, nhân vật không được đẩy thêm lên không trung. Khi đứng dưới đất và nhảy sát thành thùng, cơ chế tự bám vẫn hoạt động.
+Từ mép thùng, hướng về thùng kế tiếp, tiến lên và nhấn Space để nhảy. Nhả Space rồi nhấn lại khi thấy gợi ý BÁM MÉP. Trên điện thoại, chạm NHẢY lần nữa. Có thể bấm sớm tối đa 0,22 giây. Nếu không có mép thùng hợp lệ, nhân vật không được đẩy thêm lên không trung. Khi đứng dưới đất và nhảy sát thành thùng, cơ chế tự bám vẫn hoạt động.
 
 CHƠI TIẾP VÀ TRƯỢT
 Trong trận nhấn Esc, P hoặc nút Ⅱ rồi chọn Màn hình chính. Chơi tiếp khôi phục trận đấu máy đang dở. Chơi mới hỏi xác nhận nếu có bản lưu. Khi kết thúc thắng hoặc thua, bản lưu trận đó được xóa và kỷ lục vẫn được giữ.
@@ -21,11 +29,11 @@ Mã QR được tạo cục bộ bằng qrcode-generator, giấy phép MIT trong
 
 HUẤN LUYỆN
 Trong 60 giây, tập bắn bia tĩnh, bám bia di chuyển rồi đổi cự ly, mỗi bài 20 giây. Bia không bắn trả. Tỉ lệ chính xác tính theo lần khai hỏa trúng lõi, kể cả khi nhiều viên đạn ghém cùng trúng.
-Trong huấn luyện và chơi đơn, chỉ viên đạn trúng phần tròn trắng ở giữa mắt drone mới gây sát thương. Viền màu, thân và cánh chặn đạn. Luật sát thương LAN giữ nguyên.
+Trong huấn luyện và chơi đơn kiểu Khó, chỉ viên đạn trúng phần tròn trắng ở giữa mắt drone mới gây sát thương. Viền màu, thân và cánh chặn đạn. Luật sát thương LAN giữ nguyên.
 Chọn Cài đặt > Độ khó trước khi chơi. Sáu mức gồm Tân binh, Thử sức, Tiêu chuẩn, Khốc liệt, Ác mộng và Địa ngục. Mức khó điều chỉnh tốc độ bia tập, chuyển động và hỏa lực của drone cùng máu trùm.
 
 CHƠI ĐƠN VỚI MÁY
-Mở VantaStrike.html bằng Chrome hoặc Edge và chọn Chơi đơn. Không cần Internet hay Node.js.
+Mở index.html bằng Chrome hoặc Edge và chọn Chơi đơn. Không cần Internet hay Node.js.
 
 ĐỐI KHÁNG LAN   /   2–8 người, mỗi người một máy
 1. Chỉ máy chủ cần Node.js 20 trở lên. Nhấp đúp Choi-LAN.cmd và giữ cửa sổ mở.
@@ -37,7 +45,7 @@ Mở VantaStrike.html bằng Chrome hoặc Edge và chọn Chơi đơn. Không c
 Chỉ chạy trong mạng riêng tin cậy. Nếu Windows hỏi quyền truy cập mạng, chỉ cho phép mạng riêng. Không mở cổng ra Internet. Phòng không có mật khẩu. Nếu không kết nối được, kiểm tra cùng mạng, đúng IP và cổng TCP 8181.
 Thư viện mạng ws dùng giấy phép MIT trong WS-LICENSE.txt.
 VANTA STRIKE  /  ĐỈNH THÁP 07
-Mở VantaStrike.html bằng Chrome hoặc Edge trên máy tính có WebGL 2.
+Mở index.html bằng Chrome hoặc Edge trên máy tính có WebGL 2.
 Chọn độ khó trong Cài đặt trước khi vào trận. Nếu bị giật, thử độ phân giải Tiết kiệm.
 Nếu vừa nhấn Esc, hãy đợi 2 giây trước khi nhấn Tiếp tục để trình duyệt cho phép khóa chuột.
 
@@ -53,6 +61,7 @@ Kỷ lục riêng từng độ khó và tùy chọn được lưu trong trình d
 
 Mã nguồn trong src. Để đóng gói lại, mở terminal ở src với Node.js và chạy npm ci rồi npm run build.
 Game dùng Three.js theo giấy phép MIT trong THREE-LICENSE.txt. Không cần Node.js để chơi.
+
 
 
 

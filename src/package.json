@@ -2,6 +2,7 @@
   "private": true,
   "dependencies": {
     "esbuild": "^0.28.2",
+    "peerjs": "^1.5.5",
     "qrcode-generator": "^1.4.4",
     "three": "^0.174.0",
     "ws": "8.23.1"
