@@ -1,9 +1,10 @@
-﻿VANTA STRIKE 2.1
+﻿VANTA STRIKE 2.2
 Đấu máy • Chơi mới → Dễ để bắn toàn thân hoặc Khó để chỉ bắn lõi trắng. Mỗi drone có 3 máu. Mỗi viên ghém trúng vùng hợp lệ trừ 1 máu, nên một phát shotgun có thể hạ drone ở cự ly gần. Nhặt hộp dấu cộng để hồi tối đa 32 máu.
 Huấn luyện • Trong Bám đường cong, giữ bắn và rê theo lõi trắng. Mục tiêu tự quay đầu. Điểm xanh đã trúng, điểm cam cần bắn bù khi mục tiêu đi qua. Phủ đủ 137 điểm trên 3 đường để hoàn thành.
 
 CHƠI ONLINE TRÊN MÁY TÍNH VÀ ĐIỆN THOẠI
-Mở https://vuonghoawork.github.io/vanta-strike/ → Nhiều người → nhập tên → Tạo phòng. Nhấn Esc hoặc Ⅱ rồi Sao chép link gửi bạn bè. Người nhận mở link, nhập tên rồi vào phòng, hoặc tự nhập mã 7 ký tự. Giữ tab chủ phòng mở suốt trận, tối đa 8 người. Chỉ chia sẻ với bạn bè. Phòng dùng PeerJS để kết nối WebRTC trực tiếp. Nếu mạng chặn kết nối, thử mạng khác hoặc dùng LAN khi cùng Wi-Fi.
+Mở https://vuonghoawork.github.io/vanta-strike/ → Nhiều người → nhập tên → Tạo phòng. Dùng camera điện thoại quét mã QR và mở liên kết để vào thẳng phòng với tên tự động. Nhấn Esc hoặc Ⅱ để hiện lại mã hoặc sao chép link gửi bạn bè. Người nhận mở link, nhập tên rồi vào phòng, hoặc tự nhập mã 7 ký tự. Giữ tab chủ phòng mở suốt trận, tối đa 8 người. Chỉ chia sẻ với bạn bè. Phòng dùng PeerJS để kết nối WebRTC trực tiếp. Nếu mạng chặn kết nối, thử mạng khác hoặc dùng LAN khi cùng Wi-Fi.
+Điện thoại • Xoay ngang, kéo vùng dưới bên trái để di chuyển, vuốt bên phải để xoay. Giữ nút Bắn trái và rê bên phải, hoặc giữ và kéo nút Bắn phải. Chạm Ngắm để đổi tầm nhìn. Khi nạp đạn, đối thủ thấy súng và cánh tay chuyển động trong cả phòng online và LAN.
 Leo thùng • Nhấn Space hoặc chạm Nhảy lần hai khi đang rơi sát cạnh thùng, hướng mặt về mép. Game kiểm tra ngay khi nhấn kể cả khi sắp chạm đất.
 
 Nhảy cao 1,65 m bằng Space hoặc nút Nhảy.

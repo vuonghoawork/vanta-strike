@@ -12,11 +12,11 @@ for(let [x,z] of spawns){
 let dist=Math.min(100,...Array.from(players.values(),b=>b===a||!b.hp?100:Math.hypot(x-b.x,z-b.z)))
 if(dist>best){best=dist;a.x=x;a.z=z}
 }
-Object.assign(a,{hp:100,slide:0,climbing:false,y:1.65,yaw:Math.atan2(a.x,a.z),pitch:0,dead:0,shield:Date.now()+1800,next:0,life:a.life+1})
+Object.assign(a,{hp:100,slide:0,climbing:false,y:1.65,yaw:Math.atan2(a.x,a.z),pitch:0,dead:0,reloadEnd:0,shield:Date.now()+1800,next:0,life:a.life+1})
 }
 function snapshot(){
 let now=Date.now()
-all({type:'state',winner,reset:Math.max(0,reset-now),list:Array.from(players.values(),a=>({...a,dead:Math.max(0,a.dead-now),shield:a.shield>now}))})
+all({type:'state',winner,reset:Math.max(0,reset-now),list:Array.from(players.values(),({reloadEnd,...a})=>({ ...a,reload:Math.max(0,(reloadEnd-now)/1000),dead:Math.max(0,a.dead-now),shield:a.shield>now}))})
 }
 function shoot(a,m,now){
 if(now<a.next||players.size<2)return
@@ -74,7 +74,9 @@ if(blocks.some(b=>m.y+slide*.68<1.648+b.max.y&&m.x>b.min.x-.44&&m.x<b.max.x+.44&
 if(Math.hypot(m.x-a.x,m.z-a.z)>5+Math.min(12,(now-last)*.009))return
 last=now
 Object.assign(a,{x:m.x,y:m.y,z:m.z,yaw:m.yaw,pitch:m.pitch,slide,climbing:m.climbing===true,w:m.w===1?1:0})
-if(!a.climbing&&m.type==='fire')shoot(a,m,now)
+const remaining=Number.isFinite(m.reload)&&!a.climbing?Math.max(0,Math.min(a.w?1.6:1.18,m.reload)):0
+a.reloadEnd=now+remaining*1000
+if(!remaining&&!a.climbing&&m.type==='fire')shoot(a,m,now)
 })
 ws.on('close',()=>{clearTimeout(timer);players.delete(ws);if(!players.size){winner='';reset=0}})
 })

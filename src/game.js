@@ -405,9 +405,12 @@ function gunModel(i,variant=0){
  beam(g,brass,[x,-.111,.009],[x,-.111,.032],.029)
  }
  }else{
+ const magStart=g.children.length
  plate(g,obs,0,-.184,-.177,.112,.241,.133,.016).rotation.x=.14
  for(let k=0;k<4;k++)plate(g,metal,0,-.224+k*.037,-.192+k*.005,.118,.012,.121)
  plate(g,paint,0,-.293,-.195,.123,.042,.139)
+ const pieces=g.children.slice(magStart),mag=group(g)
+ mag.name='Magazine';mag.add(...pieces);forge(mag,variant)
  }
  plate(g,obs,0,-.178,.107,.086,.199,.106,.018).rotation.x=-.24
  plate(g,metal,0,-.148,-.006,.047,.018,.148);plate(g,metal,0,-.112,-.078,.047,.082,.017)
@@ -444,6 +447,7 @@ for(let model of prototypes){let g=model.clone();hands.add(g);guns.push(g)}
 
 // Sentinel: articulated exosuit, origin at eye height
 function sentinel(id=0){
+ let supportArm
  let root=new T.Group(),torso=group(root,0,-.78,0),helm=group(torso,0,.78,0),rig=group(torso,0,.48,0),legs=[],knees=[]
  root.name='Sentinel';torso.name='Spine';helm.name='Helmet';rig.name='Shoulder pivot'
  let lit=0xff5727
@@ -497,6 +501,7 @@ function sentinel(id=0){
   beam(rig,rubber,[s*.25,0,0],elbow,.091,.075,weave)
   plate(rig,s<0?red:pearl,s*.274,-.033,-.015,.163,.177,.213,.047).rotation.z=s*.27
   plate(rig,brass,s*.349,-.044,-.039,.029,.068,.104).rotation.z=s*.29
+  const armStart=rig.children.length
   beam(rig,metal,elbow,wrist,.089,.064)
   let mid=V(...elbow).lerp(V(...wrist),.67)
   beam(rig,pearl,elbow,mid.toArray(),.093,.078)
@@ -514,6 +519,12 @@ function sentinel(id=0){
  let u=V(...elbow).lerp(V(...wrist),.2+.09*k)
  beam(rig,metal,u.toArray(),u.lerp(V(...wrist),.027).toArray(),.094-k*.002)
  }
+ if(s<0){
+  const parts=rig.children.slice(armStart)
+  supportArm=group(rig,...elbow)
+  const lower=group(supportArm,...elbow.map(n=>-n))
+  lower.add(...parts);forge(lower,id)
+ }
  plate(thigh,obs,s*.11,-.154,.011,.045,.153,.13)
  plate(thigh,metal,s*.135,-.139,.011,.015,.089,.102)
  for(let k=0;k<3;k++)plate(shin,rubber,0,-.287-k*.021,-.113,.137,.012,.029)
@@ -525,7 +536,7 @@ function sentinel(id=0){
  for(let [i,model] of prototypes.entries()){
   let gun=model.clone();gun.scale.setScalar(.69);gun.visible=i===0;grip.add(gun)
  }
- return {root,torso,helm,rig,legs,knees,grip}
+ return {root,torso,helm,rig,legs,knees,grip,supportArm}
 }
 function pose(b,t,speed,pitch,gun,kick=0,jumping=false){
  b.grip.children[0].visible=!gun;b.grip.children[1].visible=!!gun
@@ -555,20 +566,31 @@ function save(){try{localStorage.vanta1=JSON.stringify(cfg)}catch{}}
 const touch=navigator.maxTouchPoints>0&&(matchMedia('(pointer:coarse)').matches||/Android|iPhone|iPad/i.test(navigator.userAgent)||!$('view').requestPointerLock)
 const pad=$('pad'),stick=$('stick'),fingers=new Map()
 let axisX=0,axisZ=0
-function resetPad(){
-axisX=axisZ=0;fingers.clear();stick.style.transform=''
-$('ads').classList.remove('active')
-for(let el of pad.querySelectorAll('.pressed'))el.classList.remove('pressed')
+const base=$('base')
+let lookX=0,lookY=0
+function held(act){for(let f of fingers.values())if(f.act===act)return true;return false}
+function centerStick(){
+ axisX=axisZ=0;stick.style.transform=base.style.transform=''
 }
-function stickMove(e){
-let b=$('base').getBoundingClientRect(),x=e.clientX-b.x-b.width/2,z=e.clientY-b.y-b.height/2
-let factor=Math.max(Math.hypot(x,z),b.width*.34)
-axisX=x/factor;axisZ=z/factor
-stick.style.transform='translate('+axisX*b.width*.29+'px,'+axisZ*b.width*.29+'px)'
+function resetPad(){
+ centerStick();lookX=lookY=0;fingers.clear()
+ $('ads').classList.remove('active')
+ for(let el of pad.querySelectorAll('.pressed'))el.classList.remove('pressed')
+}
+function stickMove(e,f){
+ const x=e.clientX-f.x,z=e.clientY-f.y,d=Math.hypot(x,z),r=f.radius
+ const speed=Math.pow(clamp((d/r-.08)/.92,0,1),1.18)/Math.max(d,.01)
+ axisX=x*speed;axisZ=z*speed
+ stick.style.transform='translate3d('+axisX*r+'px,'+axisZ*r+'px,0)'
+}
+function touchLook(dt){
+ const k=1-Math.exp(-dt*92)
+ yaw-=lookX*k;pitch=clamp(pitch-lookY*k,-1.36,1.36)
+ lookX*=1-k;lookY*=1-k
 }
 if(touch){
 document.body.classList.add('mobile')
-$('home').querySelector('p[style]').textContent='Xoay ngang điện thoại. Kéo cần trái để chạy, vuốt bên phải để xoay góc nhìn. Chạm Nhảy lần nữa trên không để bám mép thùng kế tiếp.'
+$('home').querySelector('p[style]').textContent='Xoay ngang. Kéo vùng trái để chạy, vuốt bên phải để ngắm. Giữ Bắn và rê để bám mục tiêu. Nhấn Nhảy lần hai để leo thùng.'
 $('network').querySelector('p').textContent='Cùng Wi-Fi với máy chủ. Xoay ngang điện thoại, nhập tên và vào phòng. Ai hạ 10 đối thủ trước sẽ thắng.'
 $('full').hidden=!document.documentElement.requestFullscreen
 pad.onpointerdown=e=>{
@@ -576,10 +598,20 @@ if(mode!=='play')return
 e.preventDefault()
 let el=e.target.closest('[data-act]')||pad,act=el.dataset.act||'look'
 if(act==='pause'){end('pause');return}
+if(act==='look'&&!trace&&e.clientX<W*.36&&e.clientY>H*.38&&!held('move')){el=base;act='move'}
+if(held(act)&&act!=='fire')return
 el.setPointerCapture(e.pointerId)
-fingers.set(e.pointerId,{el,act,x:e.clientX,y:e.clientY})
+let f={el,act,x:e.clientX,y:e.clientY}
+fingers.set(e.pointerId,f)
 el.classList.add('pressed')
-if(act==='move')stickMove(e)
+if(act==='move'){
+ const b=base.getBoundingClientRect()
+ f.radius=b.width*.31
+ if(e.target!==base||Math.hypot(f.x-b.left-b.width/2,f.y-b.top-b.height/2)<b.width*.32){
+  base.style.transform='translate3d('+(f.x-b.left-b.width/2)+'px,'+(f.y-b.top-b.height/2)+'px,0)'
+ }else{f.x=b.left+b.width/2;f.y=b.top+b.height/2}
+ stickMove(e,f)
+}
 if(act==='fire'){shoot=true;tap=cool<=.065&&reload<=0&&sw<=0}
 if(act==='ads'){aim=!aim;el.classList.toggle('active',aim)}
 if(act==='reload')loadGun()
@@ -592,23 +624,24 @@ if(act==='Q'||act==='E')onkeydown({code:'Key'+act})
 pad.onpointermove=e=>{
 let f=fingers.get(e.pointerId)
 if(!f||mode!=='play')return
-if(f.act==='move')stickMove(e)
-if(f.act==='look'||f.act==='fire'){
-let k=cfg.sens/90*2.8/Math.max(W,H)*(1-.46*ads)
-yaw-=(e.clientX-f.x)*k;pitch=clamp(pitch-(e.clientY-f.y)*k,-1.36,1.36)
-f.x=e.clientX;f.y=e.clientY
+if(f.act==='move')stickMove(e,f)
+if(f.act==='look'||f.act==='fire'&&f.el.id!=='leftFire'||f.act==='ads'){
+ let k=cfg.sens/90*3.25/Math.max(W,H)*(1-.5*ads)
+ lookX+=(e.clientX-f.x)*k;lookY+=(e.clientY-f.y)*k*.89
+ f.x=e.clientX;f.y=e.clientY
 }
 }
 pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{
 let f=fingers.get(e.pointerId);if(!f)return
-fingers.delete(e.pointerId);f.el.classList.remove('pressed')
-if(f.act==='move'){axisX=axisZ=0;stick.style.transform=''}
-if(f.act==='fire')shoot=false
-
+fingers.delete(e.pointerId)
+if(!Array.from(fingers.values()).some(o=>o.el===f.el))f.el.classList.remove('pressed')
+if(f.act==='move')centerStick()
+if(f.act==='fire')shoot=held('fire')
 if(f.act==='rank')keys.Tab=false
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play')end('pause')})
+addEventListener('blur',()=>{if(mode==='play'){resetPad();shoot=aim=tap=keys.Tab=false}})
 }
+
 function engage(){
 if(!touch)return $('view').requestPointerLock()
 $('nickname').blur()
@@ -1178,6 +1211,7 @@ function locomotion(dt,v){
 }
 
 function player(dt){
+if(touch)touchLook(dt)
 bloom=Math.max(0,bloom-dt*1.37);recoil*=Math.exp(-dt*9)
 coreTime-=dt;cool-=dt;sw-=dt;dash-=dt;boost-=dt;hurt-=dt;hit-=dt;chain-=dt;ttl-=dt;kick=Math.max(0,kick-dt*7)
 if(reload>.38&&reload-dt<=.38)sound(930,160,.091,.16,"triangle")
@@ -1274,7 +1308,36 @@ function webSocketBridge(){
  })
  return ws
 }
+import qr from 'qrcode-generator'
+let lastCount=0,lastOnline=false
+const qrCard=$('roomQR')
+function showRoomQR(){
+ const waiting=hosting&&mode==='play'&&roster.length===1
+ qrCard.hidden=!(webRoom&&lan&&online&&(waiting||mode==='pause'))
+ if(qrCard.hidden)return
+ qrCard.classList.toggle('waiting',waiting)
+ const parent=!waiting&&innerWidth<=780?$('shareRoom'):document.body
+ if(qrCard.parentNode!==parent)parent===document.body?parent.append(qrCard):parent.prepend(qrCard)
+ const quickURL=inviteURL()+'&qr=1'
+ if(qrCard.dataset.url===quickURL)return sizeQR()
+ const code=qr(0,'M')
+ code.addData(quickURL);code.make()
+ const img=qrCard.querySelector('img')
+ img.dataset.modules=code.getModuleCount()+8
+ img.src=code.createDataURL(8,32)
+ qrCard.querySelector('strong').textContent=roomCode
+ qrCard.dataset.url=quickURL
+ sizeQR()
+}
+addEventListener('resize',showRoomQR)
+function sizeQR(){
+ const img=qrCard.querySelector('img'),n=+img.dataset.modules
+ const target=touch&&qrCard.classList.contains('waiting')?Math.min(innerHeight*.36,innerWidth*.20):Math.min(248,innerHeight*.48,innerWidth*.53)
+ const size=n*Math.max(3,Math.floor(target*devicePixelRatio/n))/devicePixelRatio+'px'
+ if(img.style.width!==size)img.style.width=size
+}
 function updateInvite(){
+ showRoomQR()
  $('shareRoom').hidden=!(lan&&webRoom&&mode==='pause')
  if(!$('shareRoom').hidden){
   $('shareCode').textContent='MÃ PHÒNG  •  '+roomCode
@@ -1298,7 +1361,7 @@ $('join').onclick=()=>{
 if(webRoom){
  $('multi').textContent='NHIỀU NGƯỜI　 /　 ONLINE'
  $('network').querySelector('h2').textContent='Phòng trực tuyến'
- $('network').querySelector('p').textContent='Chủ phòng giữ tab mở. Nhấn Esc hoặc Ⅱ để sao chép link mời. Kết nối trực tiếp qua WebRTC, có thể không hoạt động trên một số mạng.'
+ $('network').querySelector('p').textContent='Chủ phòng giữ tab mở. Quét QR khi chờ hoặc nhấn Esc / Ⅱ để mời thêm bạn. Kết nối trực tiếp qua WebRTC, có thể không hoạt động trên một số mạng.'
  $('roomCode').value=new URLSearchParams(location.hash.slice(1)).get('room')||''
  $('roomCode').hidden=$('createRoom').hidden=false
 }
@@ -1324,7 +1387,8 @@ $('cancel').onclick=()=>{if(lan)leave();else menu()}
 $('leave').onclick=()=>leave()
 async function joinMatch(){
 if(lan)return
-enableAudio();training=trace=false;lan=true;life=me=0;online=false;roster=[];winner='';resetIn=respawn=0
+if(!touch||navigator.userActivation?.isActive)enableAudio()
+training=trace=false;lan=true;life=me=0;online=false;roster=[];winner='';resetIn=respawn=0
 let ws=socket=webRoom?webSocketBridge():new WebSocket('ws://'+location.host)
 ws.onopen=()=>ws.send(JSON.stringify({type:'join',name:$('nickname').value,load:cfg.load,primary:cfg.primary}))
 ws.onmessage=e=>{if(ws===socket)receive(JSON.parse(e.data))}
@@ -1332,20 +1396,20 @@ ws.onclose=e=>{if(ws===socket)leave(e.code===4001?'Phòng đã đủ 8 người.
 try{await engage()}catch{leave('Chờ 2 giây rồi vào lại phòng để khóa chuột.')}
 }
 function leave(msg=''){
-let ws=socket;socket=null;lan=online=false;ws?.close()
+let ws=socket;socket=null;lan=online=lastOnline=false;ws?.close()
 for(let b of peers.values())scene.remove(b.body,b.shade)
 peers.clear();mode='menu';if(document.pointerLockElement)document.exitPointerLock?.();goHome();$('tip').textContent=msg
 }
 function transmit(type){
 if(!online||socket?.readyState!==1||!hp||winner)return
-socket.send(JSON.stringify({type,life,x:p.x,y:p.y,z:p.z,yaw,pitch:cam.rotation.x,w:weapon,slide:slidePose,climbing:!!climb,ads:ads>.5}))
+socket.send(JSON.stringify({type,life,x:p.x,y:p.y,z:p.z,yaw,pitch:cam.rotation.x,w:weapon,slide:slidePose,climbing:!!climb,ads:ads>.5,reload:Math.max(0,reload)}))
 }
 function soldier(a){
 let suit=suitFrom(a.load||[0,0,0]),g=suit.root
 scene.add(g)
 let flare=glow(suit.rig,0xffb040,.118,-.038,-.96,.83)
 flare.visible=false;g.position.set(a.x,a.y,a.z)
-return {...suit,body:g,flare,shade:shadow(scene,a.x,a.z,2.5),target:g.position.clone(),phase:0,blast:0}
+return {...suit,mag:suit.grip.getObjectByName('Magazine'),body:g,flare,shade:shadow(scene,a.x,a.z,2.5),target:g.position.clone(),phase:0,blast:0}
 }
 function receive(m){
 if(m.type==='welcome'){me=m.id;return}
@@ -1369,7 +1433,7 @@ for(let a of roster){
 if(a.id===me){
 if(life!==a.life){
 life=a.life;resetMotion();weapon=cfg.primary;p.set(a.x,a.y,a.z);yaw=a.yaw;pitch=vy=reload=kick=dash=boost=sw=cool=ads=recoil=bloom=0
-ammo=capacity.slice();shoot=tap=aim=false;ttl=0
+ammo=capacity.slice();shoot=tap=aim=false;ttl=0;if(touch)resetPad()
 }
 if(!a.hp||winner){stopSlideSound();resetMotion()};hp=a.hp;kills=a.kills;respawn=Math.ceil(a.dead/1000);online=true
 continue
@@ -1378,8 +1442,10 @@ if(!peers.has(a.id))peers.set(a.id,soldier(a))
 let b=peers.get(a.id)
 b.target.set(a.x,a.y,a.z)
 if(b.life!==a.life)b.body.position.copy(b.target)
+b.remaining=Number.isFinite(a.reload)?clamp(a.reload,0,a.w?1.6:1.18):0
 b.slide=a.slide||0;b.climbing=a.climbing;b.pitch=a.pitch;b.weapon=a.w;b.life=a.life;b.body.rotation.y=a.yaw;b.body.visible=b.shade.visible=!!a.hp
 }
+if(webRoom&&(roster.length!==lastCount||online!==lastOnline)){lastCount=roster.length;lastOnline=online;showRoomQR()}
 }
 function multiplayer(dt){
 elapsed+=dt
@@ -1397,6 +1463,20 @@ if(b.slide>0){
  b.legs[0].rotation.x+=1.48*b.slide;b.legs[1].rotation.x+=1.98*b.slide
  b.knees[0].rotation.x-=.32*b.slide;b.knees[1].rotation.x-=1.5*b.slide
 }
+// Interpolate between network snapshots, including a final packet lost at the end.
+b.remaining=Math.max(0,(b.remaining||0)-dt)
+const progress=1-b.remaining/(b.weapon?1.6:1.18)
+const ramp=(a,z)=>{const t=clamp((progress-a)/(z-a),0,1);return t*t*(3-2*t)}
+const lift=ramp(0,.22)*(1-ramp(.78,1))
+const reach=ramp(.08,.31)*(1-ramp(.71,.93))
+const pull=ramp(.3,.49)*(1-ramp(.54,.71))
+b.rig.rotation.z=.38*lift
+b.rig.rotation.x+=.29*lift-.09*pull
+b.rig.rotation.y=.17*lift
+b.helm.rotation.x-=.19*lift
+b.supportArm.rotation.x=-.38*reach-.46*pull
+b.supportArm.rotation.y=-.34*reach
+if(b.mag){b.mag.position.y=-.29*pull;b.mag.position.z=.095*pull}
 b.grip.visible=!b.climbing
 if(b.climbing){b.rig.rotation.x=1.13;b.torso.rotation.x=-.21;b.legs[0].rotation.x=1.1}else b.torso.rotation.x=.23*b.slide
 }
@@ -1597,7 +1677,16 @@ onkeyup=e=>keys[e.code]=false
 menu()
 
 
-if(webRoom&&$('roomCode').value)networkMenu()
+if(webRoom&&/^[A-Z0-9]{7}$/.test($('roomCode').value)){
+ $('network').classList.add('joining')
+ networkMenu()
+ $('address').textContent='Đã nhận lời mời • Nhấn Vào phòng để chơi.'
+ if(touch&&new URLSearchParams(location.hash.slice(1)).get('qr')==='1'){
+  addEventListener('pointerdown',enableAudio,{once:true})
+  $('join').click()
+ }else $('join').focus({preventScroll:true})
+}
+$('cancel').addEventListener('click',()=>$('network').classList.remove('joining'))
 if(location.protocol==='http:'&&!document.querySelector('meta[name=vanta-local]')&&(touch||location.hash==='#lan'))networkMenu()
 let fps=60
 function display(){
