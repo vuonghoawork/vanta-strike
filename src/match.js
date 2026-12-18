@@ -1,6 +1,10 @@
 import {Vector3 as V,Ray,Box3,Sphere,Euler} from 'three'
 export function createMatch(wss){
 const blocks=[[-8,-8,5,3,4],[8,8,5,3,4],[8,-8,4,2,5],[-8,8,4,2,5],[-15,0,3,3,6],[15,0,3,3,6],[0,-15,6,1.9,3],[0,15,6,1.9,3],[-5,0,2,1.45,2],[5,0,2,1.45,2]].map(([x,z,w,h,d])=>new Box3(new V(x-w/2,0,z-d/2),new V(x+w/2,h,z+d/2)))
+const surfaces=[...blocks,new Box3(new V(-21,-.1,-21),new V(21,0,21))]
+for(const s of [-1,1]){
+ surfaces.push(new Box3(new V(-21,0,s*20.7-.3),new V(21,.8,s*20.7+.3)),new Box3(new V(s*20.7-.3,0,-21),new V(s*20.7+.3,.8,21)))
+}
 const spawns=[[-16,-15],[16,15],[-16,15],[16,-15],[0,9],[0,-9],[-10,0],[10,0]]
 const players=new Map(),ray=new Ray(),point=new V(),sphere=new Sphere()
 let serial=0,reset=0,winner=''
@@ -19,8 +23,9 @@ let now=Date.now()
 all({type:'state',winner,reset:Math.max(0,reset-now),list:Array.from(players.values(),({reloadEnd,...a})=>({ ...a,reload:Math.max(0,(reloadEnd-now)/1000),dead:Math.max(0,a.dead-now),shield:a.shield>now}))})
 }
 function shoot(a,m,now){
-if(now<a.next||players.size<2)return
-a.next=now+(a.w?615:79);a.shield=0
+if(now<a.next)return
+const paths=[]
+a.next=now+(a.w?615:79);if(players.size>1)a.shield=0
 let start=new V(a.x,a.y,a.z),damage=new Map(),aim=new V(0,0,-1)
 
 let rotation=new Euler(a.pitch,a.yaw,0,'YXZ')
@@ -29,7 +34,7 @@ let radius=a.w?Math.sqrt(j/9)*(m.ads?.068:.099):m.ads?.001:.006
 let d=aim.clone().set(Math.cos(j*2.4+now)*radius,Math.sin(j*2.4+now)*radius,-1).normalize().applyEuler(rotation)
 ray.set(start,d)
 let dist=70,target,value
-for(let b of blocks)if(ray.intersectBox(b,point))dist=Math.min(dist,point.distanceTo(start))
+for(let b of surfaces)if(ray.intersectBox(b,point))dist=Math.min(dist,point.distanceTo(start))
 for(let b of players.values()){
 if(b===a||!b.hp||b.shield>now)continue
 for(let [offset,size] of [[0,.276],[.48,.39],[.94,.34],[1.33,.29]]){
@@ -39,9 +44,12 @@ dist=point.distanceTo(start);target=b;value=a.w?16:offset?24:44
 }
 }
 }
+// Endpoint coordinates and contact type: air, scenery, player.
+const end=start.clone().addScaledVector(d,dist)
+paths.push([end.x,end.y,end.z,target?2:dist<70?1:0])
 if(target)damage.set(target,(damage.get(target)||0)+value)
 }
-all({type:'shot',id:a.id})
+all({type:'shot',id:a.id,w:a.w,paths})
 for(let [b,n] of damage){
 b.hp=Math.max(0,b.hp-n)
 if(!b.hp){b.dead=now+3000;b.deaths++;a.kills++}

@@ -920,7 +920,7 @@ if(lan)transmit('fire');ammo[w]--;cool=Math.min(0,Math.max(-.012,cool))+(w?.68:.
 sound(w?86:112,32,w?.39:.19,.42)
 sound(w?730:1260,220,.065,.09,'triangle')
 sound(w?130:196,32,w?.42:.2,.58,'triangle');sound(w?3400:6200,1,w?.45:.19,.52,'noise')
-for(let j=0;j<(w?10:1);j++){
+if(!lan)for(let j=0;j<(w?10:1);j++){
 // Use a stable radial pattern so each shell has a predictable effective range.
 let moving=axisX||axisZ||keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD
 let radius=w?Math.sqrt(j/9)*(.083-.035*ads):Math.sqrt(rand())*(.0015+bloom*.021+(moving?.012:0))*(1-.74*ads)
@@ -1411,13 +1411,49 @@ let flare=glow(suit.rig,0xffb040,.118,-.038,-.96,.83)
 flare.visible=false;g.position.set(a.x,a.y,a.z)
 return {...suit,mag:suit.grip.getObjectByName('Magazine'),body:g,flare,shade:shadow(scene,a.x,a.z,2.5),target:g.position.clone(),phase:0,blast:0}
 }
+// The host resolves each pellet only once. Both views draw to that exact contact.
+function showShot(m){
+ if(mode!=='play')return
+ const own=m.id===me,b=peers.get(m.id),w=m.w===1
+ if(!own){
+  if(!b)return
+  b.blast=.075
+  sound(w?112:170,42,w?.32:.2,.16,'triangle')
+ }
+ if(!Array.isArray(m.paths)||m.paths.length!==(w?10:1))return
+ const src=own?flash.getWorldPosition(V()).applyQuaternion(cam.quaternion).add(p):b.flare.getWorldPosition(V())
+ for(const path of m.paths){
+  if(!Array.isArray(path)||path.length!==4||!path.every(Number.isFinite))continue
+  const end=V(...path),kind=path[3],distance=src.distanceTo(end)
+  if(distance>125)continue
+  if(kind===1){
+   markShot(end,w)
+   sparks(end,w?0xffc074:cyan,w?1:3)
+  }
+  if(distance<(own?1.1:.04))continue
+  const width=own?.014:w?.024:.038
+  const line=box(scene,w?0xffcf80:0x8effff,...src.toArray(),width,width,distance,false)
+  line.lookAt(end)
+  const tip=glow(line,w?0xff9539:0x57eaff,0,0,0,1)
+  const duration=clamp(.096+distance*.0013,.1,.16)
+  fxObj(line,V(),duration)
+  const f=fx[fx.length-1]
+  f.tracer={src,end,distance,tip,width}
+  advanceTracer(f)
+ }
+}
+function advanceTracer(f){
+ const {src,end,distance,tip,width}=f.tracer
+ const t=1-f.time/f.max,head=Math.min(1,.34+t*1.35),tail=Math.max(0,(t-.22)/.78)
+ const length=distance*(head-tail)
+ f.o.position.lerpVectors(src,end,(head+tail)/2)
+ f.o.scale.set(width*(1-tail),width*(1-tail),length)
+ tip.position.z=-length*.5
+ tip.scale.setScalar(6)
+}
 function receive(m){
 if(m.type==='welcome'){me=m.id;return}
-if(m.type==='shot'){
-let b=peers.get(m.id)
-if(b){b.blast=.075;sound(170,42,.2,.16,'triangle')}
-return
-}
+if(m.type==='shot')return showShot(m)
 if(m.type==='hit'){
 if(m.from===me){hit=.16;critical=false;sound(920,570,.1);if(m.kill){lastHit=elapsed;streak=1;announce('HẠ  •  '+m.victim)}}
 if(m.to===me){hurt=.46;sound(250,47,.28,.36,'triangle');if(m.kill)announce(m.name+' đã hạ bạn',2.5)}
@@ -1480,7 +1516,7 @@ if(b.mag){b.mag.position.y=-.29*pull;b.mag.position.z=.095*pull}
 b.grip.visible=!b.climbing
 if(b.climbing){b.rig.rotation.x=1.13;b.torso.rotation.x=-.21;b.legs[0].rotation.x=1.1}else b.torso.rotation.x=.23*b.slide
 }
-for(let i=fx.length-1;i>=0;i--){let f=fx[i];if((f.time-=dt)<=0){scene.remove(f.o);fx.splice(i,1)}else f.o.position.addScaledVector(f.v,dt)}
+for(let i=fx.length-1;i>=0;i--){let f=fx[i];if((f.time-=dt)<=0){scene.remove(f.o);fx.splice(i,1)}else if(f.tracer)advanceTracer(f);else f.o.position.addScaledVector(f.v,dt)}
 }
 function standings(txt,rect,x,y,a,dark){
 let status=!online?'ĐANG KẾT NỐI…':winner?winner+' thắng  •  Ván mới sau '+resetIn+'s':!hp?'HỒI SINH SAU '+respawn+'s':roster.length<2?'ĐỢI ĐỐI THỦ  •  '+(webRoom?roomCode:location.host):''
