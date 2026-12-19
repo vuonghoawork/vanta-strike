@@ -517,7 +517,7 @@ if(!old.hybrid)cfg.camera=1
 function save(){try{localStorage.vanta1=JSON.stringify(cfg)}catch{}}
 const touch=navigator.maxTouchPoints>0&&(matchMedia('(pointer:coarse)').matches||/Android|iPhone|iPad/i.test(navigator.userAgent)||!$('view').requestPointerLock)
 const pad=$('pad'),stick=$('stick'),fingers=new Map()
-let axisX=0,axisZ=0
+let axisX=0,axisZ=0,autoRun=false
 const base=$('base')
 let lookX=0,lookY=0
 function held(act){for(let f of fingers.values())if(f.act===act)return true;return false}
@@ -525,14 +525,16 @@ function centerStick(){
  axisX=axisZ=0;stick.style.transform=base.style.transform=''
 }
 function resetPad(){
- centerStick();lookX=lookY=0;fingers.clear()
+ centerStick();autoRun=false;lookX=lookY=0;fingers.clear()
  $('ads').classList.remove('active')
+ $('autoRun')?.classList.remove('active')
  for(let el of pad.querySelectorAll('.pressed'))el.classList.remove('pressed')
 }
 function stickMove(e,f){
  const x=e.clientX-f.x,z=e.clientY-f.y,d=Math.hypot(x,z),r=f.radius
  const speed=Math.pow(clamp((d/r-.08)/.92,0,1),1.18)/Math.max(d,.01)
  axisX=x*speed;axisZ=z*speed
+ if(axisZ>.35&&autoRun){autoRun=false;$('autoRun')?.classList.remove('active')}
  stick.style.transform='translate3d('+axisX*base.offsetWidth*.31+'px,'+axisZ*base.offsetWidth*.31+'px,0)'
 }
 function touchLook(dt){
@@ -552,7 +554,6 @@ function canRotateCamera(f){
 if(touch){
 document.body.classList.add('mobile')
 $('sens').parentElement.firstChild.nodeValue='Độ nhạy cảm ứng'
-$('home').querySelector('p[style]').textContent='Xoay ngang. Kéo vùng trái để chạy, vuốt bên phải để ngắm. Giữ Bắn và rê để bám mục tiêu. Nhấn Nhảy lần hai để leo thùng.'
 $('network').querySelector('p').textContent='Cùng Wi-Fi với máy chủ. Xoay ngang điện thoại, nhập tên và vào phòng. Ai hạ 10 đối thủ trước sẽ thắng.'
 $('full').hidden=!document.documentElement.requestFullscreen
 for(const ev of ['touchstart','touchmove'])pad.addEventListener(ev,e=>{if(mode==='play'&&!pad.classList.contains('editing'))e.preventDefault()},{passive:false})
@@ -580,9 +581,9 @@ if(act==='ads'&&weapon===4)change(lastGun);else if(act==='ads'&&weapon===3)queue
 if(act==='reload')loadGun()
 if(act==='swap')cycle()
 if(act==='drop')dropWeapon()
-if(act==='pickup')requestPickup()
 if(act==='jump')requestJump()
 if(act==='dash')requestSlide()
+if(act==='autorun'){autoRun=!autoRun;if(autoRun&&stance===2)stance=0;el.classList.toggle('active',autoRun)}
 if(act==='crouch'||act==='prone')setStance(act==='crouch'?1:2)
 if(act==='rank')keys.Tab=true
 if(act==='Q'||act==='E')onkeydown({code:'Key'+act})
@@ -624,6 +625,7 @@ const glyphs={
  prone:'M29 20a5 5 0 1 0 10 0 5 5 0 1 0-10 0M3 21l15 4 8-4 6 5 11-2 2 4-13 4-14-1-15-5ZM2 35h44v2H2Z',
  jump:'M25 8a5 5 0 1 0 10 0 5 5 0 1 0-10 0M20 13l7 1 7 6 8-5 2 3-10 8-7-4-3 4 9 2 2 10-5 1-3-7-9-1-6 10-9-3 1-4 6 1 5-12 2-5-6 1-4-8 4-2 3 5Z',
  dash:'M24 8a5 5 0 1 0 10 0 5 5 0 1 0-10 0M19 13l8 2 6 7 10-2 1 4-13 4-6-6-4 7 17 6-1 5-23-6-9 6-2-4 10-9 5-9-9 3-1-4ZM3 43h41v2H3Z',
+ autorun:'M25 6a4.5 4.5 0 1 0 9 0 4.5 4.5 0 1 0-9 0M17 15l9-2 6 5 8-3 2 4-11 4-5-4-3 6 10 5 2 11-5 1-2-8-9-4-6 11-5-2 7-13 2-7-6 2-2-4Z',
  reload:'M5 21A19 19 0 0 1 39 12L44 8V23H29L35 17A13 13 0 0 0 11 21ZM43 27A19 19 0 0 1 9 36L4 40V25H19L13 31A13 13 0 0 0 37 27Z',
  swap:'M4 13h26V5l14 11-14 11v-8H4ZM44 29H18v-8L4 32l14 11v-8h26Z',
  drop:'M21 6h6v18h8L24 36 13 24h8ZM8 38h32v4H8Z',
@@ -694,6 +696,42 @@ function drawRack(weapon,ammo){
  if(active>=0)slots[0].querySelector('i').style.transform='scaleX('+(reload>0?1-reload/refill[active]:ammo[active]/capacity[active])+')'
 }
 
+const loot=$('loot'),lootSlots=[]
+for(let i=0;i<4;i++){
+ const btn=document.createElement('button')
+ btn.innerHTML='<em></em><b></b><svg viewBox="0 0 98 38"><path/></svg><span></span>'
+ btn.onpointerdown=e=>{if(mode==='play'&&btn.pickupId){e.preventDefault();e.stopPropagation();requestPickup(btn.pickupId)}}
+ loot.append(btn);lootSlots.push(btn)
+}
+function positionLoot(){
+ if(loot.hidden||rack.hidden)return
+ const b=rack.getBoundingClientRect()
+ if(!b.width)return
+ loot.style.left=b.left+'px'
+ loot.style.top=(b.bottom+6)+'px'
+ loot.style.width=b.width+'px'
+ loot.style.right='auto'
+}
+function drawLoot(){
+ const show=mode==='play'&&!climb&&hp>0&&!(lan&&winner)&&nearbyGuns.length>0
+ loot.hidden=!show
+ if(!show)return
+ positionLoot()
+ lootSlots.forEach((el,i)=>{
+  const g=nearbyGuns[i]
+  if(!g){el.hidden=true;el.pickupId=0;return}
+  el.hidden=false;el.pickupId=g.id
+  const key=g.id+'_'+g.w+'_'+g.ammo+'_'+i+'_'+touch
+  if(el.dataset.key!==key){
+   el.dataset.key=key
+   el.querySelector('path').setAttribute('d',silhouettes[g.w])
+   el.querySelector('span').textContent=names26[g.w]
+   el.querySelector('em').textContent=!touch&&i===0?'F':''
+   el.querySelector('b').textContent=g.w===3?'∞':g.ammo
+   el.title='Nhặt '+names26[g.w]+' • '+types26[g.w]
+  }
+ })
+}
 let hudLayout={}
 function getHud(key){return hudLayout[key]||null}
 function applyRackLayout(){
@@ -701,6 +739,7 @@ function applyRackLayout(){
  if(!item){
   rack.style.transform='';rack.style.opacity=''
   for(const prop of ['top','left','bottom','right'])rack.style.removeProperty(prop)
+  positionLoot()
   return
  }
  const sc=clamp(item.size||100,60,180)/100
@@ -713,10 +752,11 @@ function applyRackLayout(){
   rack.style.left=cx-rack.offsetWidth/2+'px';rack.style.top=cy-rack.offsetHeight/2+'px'
   rack.style.right=rack.style.bottom='auto'
  }
+ positionLoot()
 }
 function installLayoutEditor(){
  const list=$('controlList'),bar=$('layoutBar'),size=$('btnSize'),fade=$('btnFade')
- const names={hudRack:'Bảng vũ khí',hudMap:'Bản đồ nhỏ',hudVitals:'Thanh máu',hudKills:'Số mạng hạ',move:'Di chuyển',leftFire:'Bắn trái',fire:'Bắn phải',ads:'Ngắm',reload:'Nạp đạn',swap:'Đổi súng',drop:'Vứt súng',pickup:'Nhặt vũ khí',jump:'Nhảy',dash:'Trượt',crouch:'Ngồi',prone:'Nằm',rank:'Điểm',pause:'Tạm dừng',Q:'Tốc độ',E:'Hồi máu'}
+ const names={hudRack:'Bảng vũ khí',hudMap:'Bản đồ nhỏ',hudVitals:'Thanh máu',hudKills:'Số mạng hạ',move:'Di chuyển',leftFire:'Bắn trái',fire:'Bắn phải',ads:'Ngắm',reload:'Nạp đạn',swap:'Đổi súng',drop:'Vứt súng',jump:'Nhảy',dash:'Trượt',autorun:'Tự chạy',crouch:'Ngồi',prone:'Nằm',rank:'Điểm',pause:'Tạm dừng',Q:'Tốc độ',E:'Hồi máu'}
  const controls=new Map(),slot='vanta.pad.v1'
  let saved={},draft=null,selected,drag,restore
  for(const el of pad.querySelectorAll('[data-act]')){
@@ -788,19 +828,20 @@ function installLayoutEditor(){
  $('resetLayout').onclick=()=>{draft={};select(list.value);paint()}
  $('editLayout').onclick=()=>{
   draft=JSON.parse(JSON.stringify(saved))
-  restore=[$('rank').hidden,$('choices').hidden,pad.classList.contains('tracking'),$('pickBtn').hidden]
-  $('panel').hidden=true
+  restore=[$('rank').hidden,$('choices').hidden,pad.classList.contains('tracking')]
+  $('panel').hidden=true;$('roomQR').hidden=$('invite').hidden=true
   resetPad();pad.classList.remove('tracking');pad.classList.add('editing');rack.hidden=false
   pad.hidden=bar.hidden=false
-  if(touch)$('rank').hidden=$('choices').hidden=$('pickBtn').hidden=false
+  if(touch)$('rank').hidden=$('choices').hidden=false
   bar.classList.remove('low');select(touch?'fire':'hudRack');paint()
  }
  function close(){
   selected?.classList.remove('selected');drag=draft=null
   pad.classList.remove('editing');pad.classList.toggle('tracking',restore[2])
-  $('rank').hidden=restore[0];$('choices').hidden=restore[1];$('pickBtn').hidden=restore[3]
+  $('rank').hidden=restore[0];$('choices').hidden=restore[1]
   bar.hidden=pad.hidden=rack.hidden=true;$('panel').hidden=false
   hudLayout=saved;applyRackLayout()
+  updateInvite();if(lan&&!webRoom&&mode==='pause')showLANInvite()
  }
  $('cancelLayout').onclick=close
  function saveLayout(){
@@ -929,7 +970,7 @@ audio.resume();out.gain.value=cfg.vol/100
 }
 let tap=false,bloom=0,recoil=0,sway=0,bob=0,critical=false,mod=0,chosen=false;let mode='menu',keys={},shoot=false,aim=false,yaw=0,pitch=0,vy=0,hp,score,kills,wave,queue,spawn,delay,weapon,ammo,cool,reload,kick,dash,boost,hurt,hit,streak,chain,ads,walk,notice,ttl,elapsed,beat,step,lastHit,sw,pickup=0
 const p=cam.position,bots=[],shots=[],fx=[],drops=[],groundGuns=new Map(),capacity=mags,dashDir=V(),ray=new T.Ray(),point=V(),sphere=new T.Sphere()
-let owned=startOwned(),groundSerial=0,nearbyGun=null
+let owned=startOwned(),groundSerial=0,nearbyGun=null,nearbyGuns=[]
 const groundColors=[cyan,0xff9442,0x7ad8ff,0xff5e84,0xb6ff5e]
 function createGroundGun(id,w,x,z,rot,skin=cfg.load[w+1]||0,itemAmmo=capacity[w],lockUntil=0){
  const o=new T.Group();o.position.set(x,0,z)
@@ -1000,16 +1041,19 @@ function dropWeapon(){
   if(weapon>=0&&weapon<3)lastGun=weapon
  }
 }
-function requestPickup(){
- if(mode!=='play'||!hp||climb||training||!nearbyGun)return
- if(lan){transmit('pickup');return}
- const g=nearbyGun
+function requestPickup(targetId=0){
+ if(mode!=='play'||!hp||climb||training)return
+ const g=targetId?nearbyGuns.find(item=>item.id===targetId):nearbyGun
+ if(!g)return
+ if(lan){transmit('pickup',targetId?{pickupId:targetId}:{});return}
  pickupWeapon(g.w,g.ammo)
  removeGroundGun(g.id)
- nearbyGun=null
+ nearbyGuns=nearbyGuns.filter(item=>item.id!==g.id)
+ nearbyGun=nearbyGuns[0]||null
+ drawLoot()
 }
 function tickGroundGuns(dt){
- let closest=null,bestDist=2.15
+ const found=[]
  for(const [id,g] of [...groundGuns]){
   const pulse=.5+.5*Math.sin(elapsed*3.1+g.id*1.7)
   g.pool.material.opacity=.22+.16*pulse
@@ -1020,16 +1064,14 @@ function tickGroundGuns(dt){
    const canTake=g.w===4?(!owned[4]||ammo[4]<capacity[4]):!owned[g.w]
    if(canTake){
     const d=Math.hypot(p.x-g.x,p.z-g.z)
-    if(d<bestDist){bestDist=d;closest=g}
+    if(d<2.25)found.push({g,d})
    }
   }
  }
- nearbyGun=closest
- if(touch&&!pad.classList.contains('editing')){
-  const btn=$('pickBtn')
-  btn.hidden=!nearbyGun||mode!=='play'||!!climb
-  if(!btn.hidden)btn.textContent='NHẶT '+names26[nearbyGun.w]
- }
+ found.sort((a,b)=>a.d-b.d)
+ nearbyGuns=found.slice(0,4).map(x=>x.g)
+ nearbyGun=nearbyGuns[0]||null
+ drawLoot()
 }
 function wallDist(o,d){
 ray.set(o,d);let a=70
@@ -1951,6 +1993,7 @@ if(reload>.38&&reload-dt<=.38)sound(930,160,.091,.16,"triangle")
 if(reload>0&&(reload-=dt)<=0){ammo[weapon]=capacity[weapon];sound(190,760,.1,.14,'square')}
 let v=V((+!!keys.KeyD)-(+!!keys.KeyA),0,(+!!keys.KeyS)-(+!!keys.KeyW)).normalize().applyAxisAngle(V(0,1,0),yaw)
 if(touch&&Math.hypot(axisX,axisZ)>.08)v=V(axisX,0,axisZ).applyAxisAngle(V(0,1,0),yaw)
+else if(touch&&autoRun)v=V(0,0,-1).applyAxisAngle(V(0,1,0),yaw)
 if(touch){const hide=lan||training||delay<=0||chosen;if($('choices').hidden!==hide)$('choices').hidden=hide}
 if(training&&trace){
  v.set(0,0,0);yaw=clamp(yaw,-.86,.86);pitch=clamp(pitch,-.39,.46)
@@ -2053,25 +2096,40 @@ function webSocketBridge(){
  return ws
 }
 import qr from 'qrcode-generator'
+import jsQR from 'jsqr'
 let lastCount=0,lastOnline=false
 const qrCard=$('roomQR')
 function showRoomQR(){
- const waiting=hosting&&mode==='play'&&roster.length===1
- qrCard.hidden=!(webRoom&&lan&&online&&(waiting||mode==='pause'))
+ const lanClient=lan&&!webRoom&&mode==='pause'&&!['localhost','127.0.0.1'].includes(location.hostname)
+ const showWeb=webRoom&&lan&&online&&mode==='pause'
+ qrCard.hidden=!(showWeb||lanClient)
  if(qrCard.hidden)return
- qrCard.classList.toggle('waiting',waiting)
- const parent=!waiting&&innerWidth<=780?$('shareRoom'):document.body
+ qrCard.classList.remove('waiting')
+ const parent=innerWidth<=780?$('shareRoom'):document.body
  if(qrCard.parentNode!==parent)parent===document.body?parent.append(qrCard):parent.prepend(qrCard)
- const quickURL=inviteURL()+'&qr=1'
+ const quickURL=showWeb?(inviteURL()+'&qr=1'):(location.origin+'/')
  if(qrCard.dataset.url===quickURL)return sizeQR()
  const code=qr(0,'M')
  code.addData(quickURL);code.make()
  const img=qrCard.querySelector('img')
  img.dataset.modules=code.getModuleCount()+8
  img.src=code.createDataURL(8,32)
- qrCard.querySelector('strong').textContent=roomCode
+ qrCard.querySelector('strong').textContent=showWeb?roomCode:location.host
  qrCard.dataset.url=quickURL
  sizeQR()
+}
+function showLANInvite(){
+ const box=$('invite')
+ const hosted=location.protocol==='http:'&&!document.querySelector('meta[name=vanta-local]')
+ if(!(hosted&&['localhost','127.0.0.1'].includes(location.hostname))){box.hidden=true;return}
+ fetch('/invite').then(r=>r.json()).then(list=>{
+  if(!list.length)return
+  if($('network').hidden&&!(lan&&mode==='pause'))return
+  const sel=box.querySelector('select')
+  sel.replaceChildren(...list.map(i=>new Option(i.url,i.url)))
+  sel.onchange=()=>box.querySelector('img').src=list[sel.selectedIndex].img
+  sel.onchange();box.hidden=false
+ }).catch(()=>{})
 }
 addEventListener('resize',showRoomQR)
 function sizeQR(){
@@ -2102,6 +2160,100 @@ $('join').onclick=()=>{
  }
  joinMatch()
 }
+let qrStream=null,qrRaf=0
+const qrDialog=$('qrScanner'),qrVideo=$('qrVideo'),qrStatus=$('qrStatus'),qrCanvas=document.createElement('canvas'),qrCtx=qrCanvas.getContext('2d',{willReadFrequently:true})
+function stopQRScanner(){
+ cancelAnimationFrame(qrRaf);qrRaf=0
+ if(qrStream){for(const t of qrStream.getTracks())t.stop();qrStream=null}
+ qrVideo.srcObject=null
+ if(qrDialog.open)qrDialog.close()
+}
+function handleQRText(raw){
+ const text=String(raw||'').trim()
+ const match=text.match(/room=([A-Z0-9]{7})/i)||text.match(/^([A-Z0-9]{7})$/i)
+ if(match&&webRoom){
+  const code=match[1].toUpperCase()
+  stopQRScanner()
+  $('roomCode').value=code;roomCode=code;hosting=false
+  joinMatch(true)
+  return true
+ }
+ if(/^https?:\/\//i.test(text)){
+  if(match){
+   stopQRScanner()
+   location.href=text
+   return true
+  }
+  try{
+   const u=new URL(text)
+   if(u.port||u.hostname!==location.hostname){
+    stopQRScanner()
+    location.href=text
+    return true
+   }
+  }catch{}
+ }
+ qrStatus.textContent='Mã QR không phải phòng Vanta Strike. Hãy thử lại.'
+ return false
+}
+function scanQRFrame(){
+ if(!qrDialog.open||!qrStream)return
+ if(qrVideo.readyState>=2&&qrVideo.videoWidth>0){
+  const w=Math.min(640,qrVideo.videoWidth),h=Math.round(w*qrVideo.videoHeight/qrVideo.videoWidth)
+  if(qrCanvas.width!==w||qrCanvas.height!==h){qrCanvas.width=w;qrCanvas.height=h}
+  qrCtx.drawImage(qrVideo,0,0,w,h)
+  const img=qrCtx.getImageData(0,0,w,h)
+  const hit=jsQR(img.data,w,h,{inversionAttempts:'dontInvert'})
+  if(hit?.data&&handleQRText(hit.data))return
+ }
+ qrRaf=requestAnimationFrame(scanQRFrame)
+}
+async function openQRScanner(){
+ const box=$('qrBox'),camBtn=$('qrCamBtn')
+ box.hidden=false;camBtn.hidden=true
+ qrStatus.textContent='Đang mở camera…'
+ qrDialog.showModal()
+ if(!navigator.mediaDevices?.getUserMedia){
+  box.hidden=true;camBtn.hidden=!touch
+  qrStatus.textContent=touch?'Kết nối LAN (HTTP) cần chụp qua camera máy. Nhấn "Chụp ảnh QR" hoặc chọn ảnh có sẵn.':'Trình duyệt không hỗ trợ camera trực tiếp trên HTTP. Hãy chọn ảnh QR bên dưới.'
+  return
+ }
+ try{
+  qrStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false})
+  if(!qrDialog.open){stopQRScanner();return}
+  qrVideo.srcObject=qrStream
+  await qrVideo.play().catch(()=>{})
+  qrStatus.textContent='Đưa mã QR phòng vào khung hình…'
+  qrRaf=requestAnimationFrame(scanQRFrame)
+ }catch{
+  box.hidden=true;camBtn.hidden=!touch
+  qrStatus.textContent=touch?'Không mở được camera trực tiếp. Nhấn "Chụp ảnh QR" để chụp mã QR hoặc chọn ảnh.':'Không mở được camera. Hãy cấp quyền camera hoặc chọn ảnh QR.'
+ }
+}
+$('scanQR').onclick=openQRScanner
+$('qrClose').onclick=stopQRScanner
+qrDialog.addEventListener('cancel',stopQRScanner)
+$('qrCamBtn').onclick=()=>$('qrCam').click()
+$('qrFileBtn').onclick=()=>$('qrFile').click()
+function decodeQRFile(e){
+ const file=e.target.files?.[0];e.target.value=''
+ if(!file)return
+ const img=new Image(),url=URL.createObjectURL(file)
+ img.onload=()=>{
+  const scale=Math.min(1,1024/Math.max(img.width,img.height))
+  const w=Math.max(1,Math.round(img.width*scale)),h=Math.max(1,Math.round(img.height*scale))
+  qrCanvas.width=w;qrCanvas.height=h
+  qrCtx.drawImage(img,0,0,w,h)
+  URL.revokeObjectURL(url)
+  const data=qrCtx.getImageData(0,0,w,h)
+  const hit=jsQR(data.data,w,h,{inversionAttempts:'attemptBoth'})
+  if(!hit?.data)qrStatus.textContent='Không tìm thấy mã QR trong ảnh này.'
+  else handleQRText(hit.data)
+ }
+ img.onerror=()=>{URL.revokeObjectURL(url);qrStatus.textContent='Không đọc được ảnh.'}
+ img.src=url
+}
+$('qrCam').onchange=$('qrFile').onchange=decodeQRFile
 if(webRoom){
  $('multi').textContent='NHIỀU NGƯỜI　 /　 ONLINE'
  $('network').querySelector('h2').textContent='Phòng trực tuyến'
@@ -2114,22 +2266,14 @@ if(webRoom){
 function networkMenu(){
 $('home').hidden=true;$('network').hidden=false;$('tip').textContent=''
 let hosted=location.protocol==='http:'&&!document.querySelector('meta[name=vanta-local]')
-if(hosted&&!touch&&['localhost','127.0.0.1'].includes(location.hostname)){
-fetch('/invite').then(r=>r.json()).then(list=>{
-if(!list.length||$('network').hidden||lan)return
-let box=$('invite'),sel=box.querySelector('select')
-sel.replaceChildren(...list.map(i=>new Option(i.url,i.url)))
-sel.onchange=()=>box.querySelector('img').src=list[sel.selectedIndex].img
-sel.onchange();box.hidden=false
-}).catch(()=>{})
-}
+if(hosted&&!touch&&['localhost','127.0.0.1'].includes(location.hostname))showLANInvite()
 $('join').hidden=$('nickname').hidden=!(hosted||webRoom)
 $('address').textContent=webRoom?'Tạo phòng mới hoặc nhập mã của bạn bè.':hosted?'Phòng  •  '+location.host:'Mở Vanta Strike LAN trên Desktop để tạo hoặc vào phòng chơi cùng mạng Wi-Fi.'
 }
 $('multi').onclick=networkMenu
 $('cancel').onclick=()=>{if(lan)leave();else menu()}
 $('leave').onclick=()=>leave()
-async function joinMatch(){
+async function joinMatch(fromQR=false){
 if(lan)return
 if(!touch||navigator.userActivation?.isActive)enableAudio()
 frames.length=0;displayed=null;previousView=null;training=trace=false;lan=true;life=me=0;online=false;roster=[];winner='';resetIn=respawn=0
@@ -2137,7 +2281,10 @@ let ws=socket=webRoom?webSocketBridge():new WebSocket('ws://'+location.host)
 ws.onopen=()=>ws.send(JSON.stringify({type:'join',name:$('nickname').value,load:cfg.load,primary:cfg.primary,map:cfg.map}))
 ws.onmessage=e=>{if(ws===socket)receive(JSON.parse(e.data))}
 ws.onclose=e=>{if(ws===socket)leave(e.code===4001?'Phòng đã đủ 8 người.':'Đã ngắt kết nối với phòng LAN.')}
-try{await engage()}catch{leave('Chờ 2 giây rồi vào lại phòng để khóa chuột.')}
+try{await engage()}catch{
+ if(fromQR&&!touch){start();announce('ĐÃ VÀO PHÒNG  •  CLICK ĐỂ KHÓA CHUỘT',2.6)}
+ else leave('Chờ 2 giây rồi vào lại phòng để khóa chuột.')
+}
 }
 function leave(msg=''){
 let ws=socket;socket=null;lan=online=lastOnline=false;ws?.close()
@@ -2417,8 +2564,9 @@ addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play')end('
 function menu(){
 updateInvite()
 $('inspect').hidden=mode==='pause'
-$('invite').hidden=true
-rack.hidden=mode!=='play'||training&&trace;pad.hidden=!touch||mode!=='play';$('rank').hidden=!lan
+if(lan&&!webRoom&&mode==='pause')showLANInvite()
+else $('invite').hidden=true
+rack.hidden=mode!=='play'||training&&trace;loot.hidden=true;pad.hidden=!touch||mode!=='play';$('rank').hidden=!lan
 resetPad()
 
 $('train').hidden=mode==='pause'
@@ -2456,7 +2604,7 @@ if(canLoad){
 }
 if(paused&&!lan&&!training)$('record').textContent='ĐÃ LƯU   /   '+hp+' HP    •    '+kills+' MỤC TIÊU'
 if(saveFailed&&!lan&&!training)$('record').textContent='Chưa lưu được trên thiết bị. Hãy giữ tab này mở.'
-if(lan){$('title').innerHTML=webRoom?'ĐẤU<br><em>MẠNG</em>':'ĐẤU<br><em>LAN</em>';$('desc').textContent='Trận đấu vẫn tiếp tục khi bạn mở menu.';$('record').textContent='TAB  •  BẢNG ĐIỂM'}
+if(lan){$('title').innerHTML=webRoom?'ĐẤU<br><em>MẠNG</em>':'ĐẤU<br><em>LAN</em>';$('desc').textContent='Trận đấu vẫn tiếp tục khi bạn mở menu.';$('record').textContent=''}
 }
 function end(state){
 if(state!=='pause')sound(state==='won'?290:240,state==='won'?1170:32,.9,.36,'triangle')
@@ -2489,6 +2637,8 @@ el[key]=cfg[id];el.oninput=()=>{cfg[id]=id==='fps'?el.checked:+el[key];save();if
 }
 applyMap(cfg.map)
 $('cfg').onclick=()=>{$('settings').hidden=false;$('home').hidden=true}
+$('guideBtn').onclick=()=>$('guide').showModal()
+$('guideClose').onclick=()=>$('guide').close()
 $('back').onclick=menu
 const screenBtn=$('screenBtn'),rootScreen=document.documentElement
 function updateFull(){
@@ -2524,7 +2674,7 @@ document.onpointerlockchange=()=>{if(document.pointerLockElement)start();else if
 onblur=()=>{if(mode==='play')end('pause')}
 oncontextmenu=e=>e.preventDefault()
 onmousemove=e=>{if(!touch&&mode==='play'){let k=.000024*cfg.sens*(1-ads*.44);sway=clamp(sway-e.movementX*.00032,-.032,.032);yaw-=e.movementX*k;pitch-=e.movementY*k}}
-onmousedown=e=>{if(!touch&&mode==='play'){if(weapon>=3){if(weapon===4&&e.button===2)change(lastGun);else if(e.button===0||e.button===2)queueStrike(e.button===2);return}if(e.button===0){shoot=true;tap=cool<=.065&&reload<=0&&sw<=0};if(e.button===2)aim=true}}
+onmousedown=e=>{if(!touch&&mode==='play'){if(!document.pointerLockElement)$('view').requestPointerLock?.();if(weapon>=3){if(weapon===4&&e.button===2)change(lastGun);else if(e.button===0||e.button===2)queueStrike(e.button===2);return}if(e.button===0){shoot=true;tap=cool<=.065&&reload<=0&&sw<=0};if(e.button===2)aim=true}}
 onmouseup=e=>{if(touch)return;if(!e.button)shoot=false;if(e.button===2)aim=false}
 function change(n){
  if(training&&trace||climb||mode!=='play'||weapon===n)return
@@ -2705,11 +2855,6 @@ if(boost>0){
  }
  c.restore()
 }
-if(nearbyGun&&!climb&&hp&&!(lan&&winner)&&!touch){
- const label='[F]   NHẶT '+names26[nearbyGun.w]+'   •   '+types26[nearbyGun.w]
- rect(x-162,y+68,324,32,dark)
- txt(label,x,y+89,14,a,'center')
-}
 if(grabHint&&!climb&&hp&&!(lan&&winner)){
  rect(x-111,y+31,222,30,dark)
  txt(touch?'NHẢY   •   BÁM MÉP':'SPACE   •   BÁM MÉP',x,y+51,14,a,'center')
@@ -2729,6 +2874,7 @@ c.save();c.translate(x,y);c.rotate(angle);txt('▲',0,-155,16,red,'center');c.re
 drawVitals(c,x,h,txt,rect,a,dark,red)
 if(touch){
  $('crouch').classList.toggle('active',stance===1);$('prone').classList.toggle('active',stance===2)
+ $('autoRun').classList.toggle('active',autoRun)
  const btn=pad.querySelector('[data-act=dash]')
  btn.classList.toggle('cooling',dash>0&&boost<=0)
  btn.classList.toggle('active',boost>0)

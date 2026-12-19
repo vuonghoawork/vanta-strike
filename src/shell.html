@@ -35,14 +35,14 @@
 #choices{position:absolute;left:50%;transform:translateX(-50%);bottom:10vh;display:flex;gap:12px}
 #pad #choices button{position:static;width:94px;border-radius:8px}
 #rotate{display:none}
-@media(orientation:portrait){.mobile #rotate{display:grid;place-items:center;position:absolute;inset:0;background:#080e20f5;text-align:center;color:#71fff1}.mobile #panel{background:#080c1de0}.mobile #pad [data-act=pause]{z-index:2}}
+@media(orientation:portrait){.mobile #rotate{display:grid;place-items:center;position:absolute;inset:0;background:#080e20f5;text-align:center;color:#71fff1}.mobile #panel{background:#080c1de0}.mobile #pad [data-act=pause]{z-index:2}.mobile #rack,.mobile #loot{display:none!important}}
 @media(max-height:450px){.mobile #home p[style],.mobile #home #record{display:none}.mobile #home h1 br{display:none}.mobile #home h1{font-size:38px}.mobile #panel button{padding:8px 10px}.mobile #panel main{padding-block:0}}
 </style>
 <div id="pad" hidden>
 <div id="base" data-act="move"><div id="stick"></div></div>
 <button data-act="fire" id="leftFire" aria-label="Bắn trái">BẮN</button><button data-act="fire" id="rightFire" aria-label="Bắn phải">BẮN</button><button id="ads" data-act="ads">NGẮM</button>
-<button data-act="reload">NẠP</button><button data-act="swap">ĐỔI</button><button data-act="drop" id="dropBtn" aria-label="Vứt vũ khí">VỨT</button><button data-act="pickup" id="pickBtn" hidden aria-label="Nhặt vũ khí">NHẶT</button>
-<button data-act="jump">NHẢY</button><button data-act="dash">TRƯỢT</button>
+<button data-act="reload">NẠP</button><button data-act="swap">ĐỔI</button><button data-act="drop" id="dropBtn" aria-label="Vứt vũ khí">VỨT</button>
+<button data-act="jump">NHẢY</button><button data-act="dash">TRƯỢT</button><button data-act="autorun" id="autoRun" aria-label="Tự chạy">CHẠY</button>
 <button data-act="crouch" id="crouch">NGỒI</button><button data-act="prone" id="prone">NẰM</button><button data-act="pause">Ⅱ</button><button id="rank" data-act="rank">ĐIỂM</button>
 <div id="choices" hidden><button data-act="Q">TỐC ĐỘ</button><button data-act="E">HỒI MÁU</button></div>
 <div class="hudBox" id="hudMapBox" data-act="hudMap">BẢN ĐỒ NHỎ</div>
@@ -52,9 +52,9 @@
 <div id="rotate">Xoay ngang điện thoại để chơi</div></div>
 <div id="panel"><aside id="invite" hidden><small>QUÉT ĐỂ VÀO PHÒNG</small><img alt="QR phòng LAN"><select aria-label="Địa chỉ LAN"></select></aside><main><small id="mapTag">/// &nbsp; ĐỈNH THÁP 07 &nbsp; • &nbsp; SINH TỒN</small>
 <section id="home"><h1 id="title">VANTA<br><em>STRIKE</em></h1>
-<p id="desc"></p><button id="go"></button><button id="newGame" hidden>CHƠI MỚI</button><button id="homeBtn" hidden>←　MÀN HÌNH CHÍNH</button><button id="train">HUẤN LUYỆN　 /　 60 GIÂY</button><button id="multi">NHIỀU NGƯỜI　 /　 LAN</button><section id="shareRoom" hidden><small id="shareCode"></small><input id="sharedURL" readonly><button id="copyLink">SAO CHÉP LINK</button></section><button id="leave" hidden>RỜI PHÒNG</button><div class="row"><button id="cfg">CÀI ĐẶT</button><button id="inspect">TRANG BỊ</button><button id="full">TOÀN MÀN HÌNH</button></div>
-<p style="font-size:.9em">WASD di chuyển　 Ctrl trái trượt　 Giữ Shift trái để ngồi　 Z nằm　 Space nhảy / bấm lại để bám mép<br>Chuột trái bắn　 Chuột phải ngắm　 R nạp đạn　 F nhặt vũ khí　 G vứt vũ khí<br>1–5 đổi vũ khí　 T toàn màn hình　 Esc tạm dừng</p><small id="record"></small></section>
-<section id="network" hidden><h2>Đối kháng LAN</h2><small>2–8 NGƯỜI　 /　 CÁ NHÂN</small><p>Ai hạ 10 đối thủ trước sẽ thắng. Hồi sinh sau 3 giây. Giữ Tab để xem bảng điểm. Esc mở menu, trận đấu vẫn tiếp tục.</p><p id="address"></p><input id="nickname" maxlength="14" placeholder="Tên trong trận" autocomplete="off"><button id="createRoom" hidden>TẠO PHÒNG</button><input id="roomCode" hidden placeholder="Mã phòng 7 ký tự" maxlength="7" autocomplete="off"><button id="join">VÀO PHÒNG →</button><button id="lanKit">TRANG BỊ</button><button id="cancel">QUAY LẠI</button></section><section id="settings" hidden><h2>Cài đặt</h2>
+<p id="desc"></p><button id="go"></button><button id="newGame" hidden>CHƠI MỚI</button><button id="homeBtn" hidden>←　MÀN HÌNH CHÍNH</button><button id="train">HUẤN LUYỆN　 /　 60 GIÂY</button><button id="multi">NHIỀU NGƯỜI　 /　 LAN</button><section id="shareRoom" hidden><small id="shareCode"></small><input id="sharedURL" readonly><button id="copyLink">SAO CHÉP LINK</button></section><button id="leave" hidden>RỜI PHÒNG</button><div class="row"><button id="cfg">CÀI ĐẶT</button><button id="inspect">TRANG BỊ</button><button id="guideBtn">HƯỚNG DẪN</button><button id="full">TOÀN MÀN HÌNH</button></div>
+<small id="record"></small></section>
+<section id="network" hidden><h2>Đối kháng LAN</h2><small>2–8 NGƯỜI　 /　 CÁ NHÂN</small><p>Ai hạ 10 đối thủ trước sẽ thắng. Hồi sinh sau 3 giây. Giữ Tab để xem bảng điểm. Esc mở menu, trận đấu vẫn tiếp tục.</p><p id="address"></p><input id="nickname" maxlength="14" placeholder="Tên trong trận" autocomplete="off"><button id="createRoom" hidden>TẠO PHÒNG</button><input id="roomCode" hidden placeholder="Mã phòng 7 ký tự" maxlength="7" autocomplete="off"><button id="scanQR">QUÉT MÃ QR</button><button id="join">VÀO PHÒNG →</button><button id="lanKit">TRANG BỊ</button><button id="cancel">QUAY LẠI</button></section><section id="settings" hidden><h2>Cài đặt</h2>
 <label>Bản đồ<select id="map"><option>Đỉnh tháp 07 (Hoàng hôn)</option><option>Trạm quang năng 12 (Ban ngày)</option></select></label>
 <label>Độ khó<select id="level"><option>Tân binh</option><option>Thử sức</option><option>Tiêu chuẩn</option><option>Khốc liệt</option><option>Ác mộng</option><option>Địa ngục</option></select></label>
 <label>Độ nhạy chuột<input id="sens" type="range" min="15" max="220"></label>
@@ -116,14 +116,64 @@
 #lessons h2{margin:0 0 14px}
 #lessons button{display:block;width:100%;font-size:15px;color:var(--ice);margin-top:9px;letter-spacing:.04em}
 #lessons span{display:block;font-size:13px;letter-spacing:0;line-height:1.5;color:#cddbeb;font-weight:400;margin-top:5px}
-#pad.tracking #base,#pad.tracking button:is([data-act="jump"],[data-act="dash"],[data-act="swap"],[data-act="reload"],[data-act="drop"],[data-act="pickup"]){display:none}
+#pad.tracking #base,#pad.tracking button:is([data-act="jump"],[data-act="dash"],[data-act="autorun"],[data-act="swap"],[data-act="reload"],[data-act="drop"]){display:none}
+#guide{color:white;width:min(560px,94vw);max-height:86vh;overflow:auto;background:#0d152b;border:1px solid #41dcda;padding:clamp(16px,3vh,28px)}
+#guide::backdrop{background:#020617cf;backdrop-filter:blur(5px)}
+#guide h2{margin:0 0 10px}
+#guide h3{margin:14px 0 6px;color:var(--ice);font-size:13px;letter-spacing:.1em;text-transform:uppercase}
+#guide ul{margin:0;padding-left:18px;line-height:1.65;color:#d2dff0;font-size:14px}
+#guide kbd{display:inline-block;padding:1px 6px;border-radius:4px;background:#192742;border:1px solid #69e6e080;color:#8efdf5;font:700 12px monospace}
+#guide #guideClose{display:block;width:100%;margin-top:16px;text-align:center;color:var(--ice)}
 </style>
+<dialog id="guide">
+<h2>Hướng dẫn chơi</h2>
+<h3>Điều khiển trên máy tính (PC)</h3>
+<ul>
+<li><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> Di chuyển • <kbd>Ctrl trái</kbd> Trượt • Giữ <kbd>Shift trái</kbd> Ngồi • <kbd>Z</kbd> Nằm</li>
+<li><kbd>Space</kbd> Nhảy (nhấn lần hai khi đang nhảy sát mép thùng để 2 tay bám leo lên)</li>
+<li><kbd>Chuột trái</kbd> Bắn / Chém / Ném • <kbd>Chuột phải</kbd> Ngắm / Đâm mạnh</li>
+<li><kbd>R</kbd> Nạp đạn (tự động nạp khi hết băng) • <kbd>1</kbd>–<kbd>5</kbd> Đổi vũ khí</li>
+<li><kbd>F</kbd> Nhặt vũ khí khi tới gần • <kbd>G</kbd> Vứt vũ khí đang cầm ra mặt đất</li>
+<li><kbd>Tab</kbd> Xem bảng điểm • <kbd>T</kbd> Toàn màn hình • <kbd>Esc</kbd> Tạm dừng</li>
+</ul>
+<h3>Điều khiển trên điện thoại</h3>
+<ul>
+<li>Xoay ngang điện thoại. Kéo vùng trái để chạy, vuốt bên phải để xoay góc nhìn.</li>
+<li>Giữ nút <b>Bắn phải</b> và kéo ngón tay để vừa bắn vừa bám tâm theo địch mượt mà (kể cả khi đang di chuyển và bật ngắm).</li>
+<li>Khi tới gần vũ khí trên mặt đất, chạm trực tiếp vào ô vật phẩm bên dưới thanh vũ khí để nhặt.</li>
+<li>Nhấn <b>Nhảy</b> lần hai gần mép vật cản để bám leo. Có thể tùy chỉnh vị trí HUD trong mục <b>Cài đặt</b>.</li>
+</ul>
+<h3>Luật chơi & Trang bị</h3>
+<ul>
+<li>Khởi đầu trận đấu chỉ có <b>Súng lục</b>, <b>Dao</b> và <b>Lựu đạn</b>. Súng trường và Shotgun nằm phát sáng nhẹ trên mặt đất.</li>
+<li><b>Đấu đơn:</b> Giữ đỉnh tháp qua 5 đợt drone. <b>Đấu mạng (LAN / Online):</b> Ai hạ 10 đối thủ trước sẽ thắng.</li>
+</ul>
+<button id="guideClose">←　ĐÓNG HƯỚNG DẪN</button>
+</dialog>
+<dialog id="qrScanner">
+<h2>Quét mã QR phòng</h2>
+<div id="qrBox"><video id="qrVideo" playsinline muted autoplay></video></div>
+<p id="qrStatus">Đưa mã QR phòng vào khung hình…</p>
+<div class="row"><button id="qrCamBtn" hidden>CHỤP ẢNH QR</button><button id="qrFileBtn">CHỌN ẢNH QR</button><button id="qrClose">×　ĐÓNG</button></div>
+<input id="qrCam" type="file" accept="image/*" capture="environment" hidden>
+<input id="qrFile" type="file" accept="image/*" hidden>
+</dialog>
 <dialog id="lessons"><h2>Huấn luyện</h2>
 <button id="classic">01　BẮN BIA　 /　 60 GIÂY<span>Bia tĩnh, bia di động và thay đổi cự ly.</span></button>
 <button id="tracking">02　BÁM ĐƯỜNG CONG<span>Mục tiêu di chuyển liên tục. Bám theo lõi trắng và bắn bù các điểm cam khi mục tiêu quay lại. Phủ xanh cả 3 đường để hoàn thành.</span></button>
 <button id="lessonBack">←　QUAY LẠI</button></dialog>
 <style>
-#createRoom,#roomCode,#sharedURL,#copyLink{width:100%;background:#102538;color:#73fff2;padding:10px;border:1px solid #55b8ba;font-size:15px;margin-bottom:8px}
+#createRoom,#roomCode,#sharedURL,#copyLink,#scanQR{width:100%;background:#102538;color:#73fff2;padding:10px;border:1px solid #55b8ba;font-size:15px;margin-bottom:8px}
+#qrScanner{width:min(440px,94vw);background:#0c1428;color:white;border:1px solid #58e6e0;padding:18px;text-align:center}
+#qrScanner::backdrop{background:#020617d8;backdrop-filter:blur(5px)}
+#qrScanner h2{margin:0 0 10px;font-size:18px}
+#qrBox{position:relative;width:100%;aspect-ratio:4/3;background:#050915;border:1px solid #488ea0;border-radius:8px;overflow:hidden;margin-bottom:10px}
+#qrVideo{width:100%;height:100%;object-fit:cover;display:block}
+#qrBox:after{content:"";position:absolute;inset:16% 24%;border:2px solid #71fff1;border-radius:10px;box-shadow:0 0 0 999px #03091666;pointer-events:none}
+#qrStatus{margin:6px 0 12px;font-size:13px;color:#b8d7e8}
+#qrScanner .row button{text-align:center;padding:10px;font-size:13px}
+#qrCamBtn{background:var(--ice);color:#081322;border-color:var(--ice)}
+#qrFileBtn{color:var(--ice);border-color:#71fff188}
 #roomCode{text-transform:uppercase}#sharedURL{user-select:text}#network p{margin:8px 0}#shareRoom{margin:8px 0}
 #soloPick{width:min(440px,94vw);background:#0d1427;color:white;border:1px solid #65eee5;padding:22px}
 #soloPick::backdrop{background:#050c21cb;backdrop-filter:blur(6px)}
@@ -170,6 +220,8 @@
 .hudBox{display:none;position:absolute;border:2px dashed #71fff1aa;background:#081a3066;color:#c9fff8;border-radius:8px;place-items:center;font:700 12px "Segoe UI",Arial;letter-spacing:.08em;text-shadow:0 1px 3px #000;pointer-events:auto}
 #pad.editing .hudBox{display:grid}
 body:not(.mobile) #pad.editing [data-act]:not(.hudBox){display:none!important}
+body.mobile #pad.editing .hudBox:not(#hudRackBox){display:none!important}
+body:has(#pad.editing) :is(#roomQR,#invite,#screenBtn,#loot){display:none!important}
 #hudMapBox{left:14px;top:14px;width:180px;height:180px}
 #hudKillsBox{right:390px;top:14px;width:106px;height:42px}
 #hudVitalsBox{left:calc(50% - 170px);bottom:20px;width:340px;height:68px}
@@ -220,8 +272,9 @@ body:has(#studio:not([hidden])) #screenBtn{display:none}
 #pad #base:after{content:"";position:absolute;inset:6%;border:3px dashed #fff6;clip-path:polygon(43% 0,57% 0,57% 43%,100% 43%,100% 57%,57% 57%,57% 100%,43% 100%,43% 57%,0 57%,0 43%,43% 43%);border-radius:50%;pointer-events:none}
 #pad #stick{width:39%;height:39%;background:#edf5ffe0;box-shadow:0 2px 6px #0005;border:1px solid white}
 #pad button[data-act=fire]:not(#leftFire){width:calc(var(--unit)*1.62);height:calc(var(--unit)*1.62);right:calc(18vw - var(--unit)*.81);bottom:calc(25vh - var(--unit)*.81);background:radial-gradient(circle,#1118276b 55%,#170e14a8 57%);border:2px solid #ffd483;box-shadow:inset 0 0 0 3px #351d10a6,0 0 0 2px #ffaa325e}
-#pad #leftFire,#pad [data-act=dash]{width:var(--unit);height:var(--unit);top:calc(43vh - var(--unit)*.5);bottom:auto;left:calc(24vw - var(--unit)*.5)}
-#pad [data-act=dash]{left:calc(24vw - var(--unit)*1.63)}
+#pad #leftFire,#pad [data-act=autorun]{width:var(--unit);height:var(--unit);top:calc(43vh - var(--unit)*.5);bottom:auto;left:calc(24vw - var(--unit)*.5)}
+#pad [data-act=autorun]{left:calc(24vw - var(--unit)*1.63)}
+#pad [data-act=dash]{width:var(--unit);height:var(--unit);top:auto;left:auto;right:calc(29vw - var(--unit)*.5);bottom:max(2vh,env(safe-area-inset-bottom))}
 #pad #ads{right:var(--safeR);bottom:calc(46vh - var(--unit)*.5)}
 #pad [data-act=jump]{right:var(--safeR);bottom:calc(30vh - var(--unit)*.5)}
 #pad #crouch{right:max(var(--safeR),calc(6.5vw - var(--unit)*.5));bottom:max(3.5vh,env(safe-area-inset-bottom))}
@@ -229,7 +282,6 @@ body:has(#studio:not([hidden])) #screenBtn{display:none}
 #pad [data-act=reload]{left:var(--safeL);right:auto;bottom:calc(36vh - var(--unit)*.5)}
 #pad [data-act=swap]{left:var(--safeL);right:auto;bottom:calc(51vh - var(--unit)*.5)}
 #pad [data-act=drop]{left:var(--safeL);right:auto;bottom:calc(66vh - var(--unit)*.5)}
-#pad #pickBtn{left:50%;transform:translateX(-50%);bottom:calc(24vh - var(--unit)*.5);width:auto;min-width:calc(var(--unit)*2.1);padding:0 16px;border-radius:999px;border-color:#82fff3;background:#0a2c3ad9;color:#b8fff8;font-size:13px;letter-spacing:.06em;white-space:nowrap}
 #pad [data-act=pause],#pad #rank{top:max(1.7vh,env(safe-area-inset-top));width:var(--unit);height:var(--unit)}
 #pad [data-act=pause]{right:calc(var(--safeR) + 49px)}
 #pad #rank{left:calc(var(--safeL) + min(17vw,29vh) + 10px)}
@@ -261,6 +313,19 @@ body:not(.mobile) #rack button:first-child em{left:auto;right:7%;top:8%;font-siz
 @media(max-height:345px){#rack{top:48px;width:148px}#rack button:first-child{height:38px}#rack button{height:34px}}
 </style>
 <section id="rack" hidden aria-label="Vũ khí"></section>
+<style>
+#loot{position:fixed;right:max(1vw,env(safe-area-inset-right));top:calc(max(1.7vh,env(safe-area-inset-top)) + max(136px,25vh));width:clamp(156px,22vw,318px);display:grid;grid-template-columns:repeat(4,1fr);gap:3px;z-index:6;pointer-events:auto;touch-action:none}
+body:not(.mobile) #loot{right:64px;width:clamp(220px,21vw,306px);gap:4px}
+body:not(.mobile):has(#screenBtn[hidden]) #loot{right:16px}
+#loot button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(145deg,#08172ce6,#132c46d4);border:1px solid #71fff188;border-radius:4px;height:clamp(46px,9vh,68px);padding:2px;color:#fff;font:700 10px "Segoe UI",Arial;letter-spacing:.03em;overflow:hidden;touch-action:none;box-shadow:0 3px 10px #02081577}
+#loot button:first-child{border-color:#98fff6;box-shadow:0 0 12px #58fff144}
+#loot button:active,#loot button:hover{background:#184a5fe8}
+#loot button svg{width:88%;height:48%;fill:currentColor;filter:drop-shadow(0 1px 2px #000a)}
+#loot button span{font-size:10px;line-height:1.1;white-space:nowrap;color:#d6f7ff;margin-top:2px}
+#loot button em{position:absolute;left:4px;top:3px;font:800 9px/1 Arial;font-style:normal;color:#ffde84}
+#loot button b{position:absolute;right:4px;top:3px;font:700 9px/1 Arial;color:#82fff3}
+</style>
+<section id="loot" hidden aria-label="Vật phẩm gần đây"></section>
 
 <style>
 @media (max-aspect-ratio:3/2) and (orientation:landscape){
@@ -269,7 +334,8 @@ body:not(.mobile) #rack button:first-child em{left:auto;right:7%;top:8%;font-siz
  #pad [data-act=swap]{bottom:50vh}
  #pad [data-act=drop]{bottom:64vh}
  #pad #leftFire{left:26vw}
- #pad [data-act=dash]{left:calc(26vw - var(--unit)*1.14)}
+ #pad [data-act=autorun]{left:calc(26vw - var(--unit)*1.14)}
+ #pad [data-act=dash]{right:calc(30vw - var(--unit)*.5)}
  #pad #prone{right:calc(19vw - var(--unit)*.5)}
  #pad button[data-act=fire]:not(#leftFire){right:calc(19vw - var(--unit)*.81)}
 }

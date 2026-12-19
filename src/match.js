@@ -175,6 +175,7 @@ if(m.type==='drop'){
 }
 if(m.type==='pickup'&&standingY<2.35){
  let best=-1,bestDist=2.25
+ const wantedId=Number.isInteger(m.pickupId)?m.pickupId:0
  for(let i=0;i<pickups.length;i++){
   const item=pickups[i]
   if(item.respawnAt>now)continue
@@ -182,7 +183,8 @@ if(m.type==='pickup'&&standingY<2.35){
   const canTake=item.w===4?(!a.owned[4]||a.grenades<mags[4]):!a.owned[item.w]
   if(!canTake)continue
   const d=Math.hypot(a.x-item.x,a.z-item.z)
-  if(d<bestDist){bestDist=d;best=i}
+  if(wantedId&&item.id===wantedId&&d<2.35){best=i;break}
+  if(!wantedId&&d<bestDist){bestDist=d;best=i}
  }
  if(best>=0){
   const item=pickups[best]
