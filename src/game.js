@@ -667,11 +667,21 @@ function installLayoutEditor(){
   bar.hidden=pad.hidden=rack.hidden=true;$('panel').hidden=false
  }
  $('cancelLayout').onclick=close
- $('applyLayout').onclick=()=>{
+ function saveLayout(){
+  if(!draft)return
   try{localStorage.setItem(slot,JSON.stringify(draft))}
   catch{$('layoutHelp').textContent='Không lưu được. Hãy cho phép trình duyệt lưu dữ liệu.';return}
   saved=draft;close()
  }
+ const saveButton=$('applyLayout')
+ saveButton.onclick=saveLayout
+ saveButton.addEventListener('pointerup',event=>{
+  if(event.pointerType!=='touch')return
+  const bounds=saveButton.getBoundingClientRect()
+  if(event.clientX<bounds.left||event.clientX>bounds.right||event.clientY<bounds.top||event.clientY>bounds.bottom)return
+  event.preventDefault()
+  saveLayout()
+ })
  addEventListener('resize',()=>requestAnimationFrame(paint))
  new MutationObserver(paint).observe(pad,{subtree:true,attributes:true,attributeFilter:['hidden']})
 }
