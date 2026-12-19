@@ -49,15 +49,15 @@
 <div id="panel"><aside id="invite" hidden><small>QUÉT ĐỂ VÀO PHÒNG</small><img alt="QR phòng LAN"><select aria-label="Địa chỉ LAN"></select></aside><main><small>/// &nbsp; ĐỈNH THÁP 07 &nbsp; • &nbsp; SINH TỒN</small>
 <section id="home"><h1 id="title">VANTA<br><em>STRIKE</em></h1>
 <p id="desc"></p><button id="go"></button><button id="newGame" hidden>CHƠI MỚI</button><button id="homeBtn" hidden>←　MÀN HÌNH CHÍNH</button><button id="train">HUẤN LUYỆN　 /　 60 GIÂY</button><button id="multi">NHIỀU NGƯỜI　 /　 LAN</button><section id="shareRoom" hidden><small id="shareCode"></small><input id="sharedURL" readonly><button id="copyLink">SAO CHÉP LINK</button></section><button id="leave" hidden>RỜI PHÒNG</button><div class="row"><button id="cfg">CÀI ĐẶT</button><button id="inspect">TRANG BỊ</button><button id="full">TOÀN MÀN HÌNH</button></div>
-<p style="font-size:.9em">WASD di chuyển　 Ctrl trái trượt　 Shift trái ngồi　 Z nằm　 Space nhảy / bấm lại để bám mép<br>Chuột trái bắn　 Chuột phải ngắm　 R nạp đạn<br>1 / 2 đổi súng　 Esc tạm dừng</p><small id="record"></small></section>
+<p style="font-size:.9em">WASD di chuyển　 Ctrl trái trượt　 Giữ Shift trái để ngồi　 Z nằm　 Space nhảy / bấm lại để bám mép<br>Chuột trái bắn　 Chuột phải ngắm　 R nạp đạn<br>1–5 đổi vũ khí　 Esc tạm dừng</p><small id="record"></small></section>
 <section id="network" hidden><h2>Đối kháng LAN</h2><small>2–8 NGƯỜI　 /　 CÁ NHÂN</small><p>Ai hạ 10 đối thủ trước sẽ thắng. Hồi sinh sau 3 giây. Giữ Tab để xem bảng điểm. Esc mở menu, trận đấu vẫn tiếp tục.</p><p id="address"></p><input id="nickname" maxlength="14" placeholder="Tên trong trận" autocomplete="off"><button id="createRoom" hidden>TẠO PHÒNG</button><input id="roomCode" hidden placeholder="Mã phòng 7 ký tự" maxlength="7" autocomplete="off"><button id="join">VÀO PHÒNG →</button><button id="lanKit">TRANG BỊ</button><button id="cancel">QUAY LẠI</button></section><section id="settings" hidden><h2>Cài đặt</h2>
 <label>Độ khó<select id="level"><option>Tân binh</option><option>Thử sức</option><option>Tiêu chuẩn</option><option>Khốc liệt</option><option>Ác mộng</option><option>Địa ngục</option></select></label>
 <label>Độ nhạy chuột<input id="sens" type="range" min="15" max="220"></label>
 <label>Âm lượng<input id="vol" type="range"></label>
-<label>Góc nhìn<select id="camera"><option>Thứ nhất</option><option>Thứ ba • Qua vai</option></select></label>
+<label>Góc nhìn<select id="camera"><option>Thứ nhất</option><option>Qua vai → Ngắm FPS</option></select></label>
 <label>Độ phân giải<select id="quality"><option>Tiết kiệm</option><option>Chuẩn</option><option>Cao</option></select></label>
 <label>Hiển thị FPS<input id="fps" type="checkbox"></label>
-<button id="editLayout">CHỈNH BỐ CỤC ĐIỀU KHIỂN</button><button id="back">QUAY LẠI</button></section><div id="tip"></div></main><footer>VS &nbsp; // &nbsp; 2.5 &nbsp; ▰▰▰</footer></div>
+<button id="editLayout">CHỈNH BỐ CỤC ĐIỀU KHIỂN</button><button id="back">QUAY LẠI</button></section><div id="tip"></div></main><footer>VS &nbsp; // &nbsp; 2.6 &nbsp; ▰▰▰</footer></div>
 <style>
 #studio{position:fixed;inset:0;touch-action:none;cursor:grab;background:radial-gradient(ellipse at center,transparent 50%,#040a1e99);font-family:Arial}
 #studio nav{position:absolute;bottom:5%;left:50%;transform:translateX(-50%);display:flex;gap:6px;white-space:nowrap}
@@ -95,7 +95,7 @@
 }
 </style>
 <div id="outfit"><div id="variants"></div><button id="primary"></button><small id="kitInfo"></small></div>
-<nav><button>NHÂN VẬT</button><button>CHỚP</button><button>BÚA</button></nav></div>
+<nav><button>NHÂN VẬT</button><button>CHỚP</button><button>BÚA</button><button>SÚNG LỤC</button><button>DAO</button><button>LỰU ĐẠN</button></nav></div>
 <style>
 #newGame,#homeBtn{width:100%;margin-bottom:1vh;color:#fff;border-color:#809abe;background:#172236df}
 #newGame:hover,#homeBtn:hover{background:#334968}
@@ -201,4 +201,4 @@
 body:has(#studio:not([hidden])) #screenBtn{display:none}
 </style>
 <button hidden id="screenBtn" title="Toàn màn hình (F)" aria-label="Toàn màn hình"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15"/></svg></button>
-<script>/*GAME*/</script></html>
+<style>#studio nav{max-width:96vw;overflow-x:auto}#studio nav button{flex-shrink:0}#camera{max-width:68%}</style><script>/*GAME*/</script></html>

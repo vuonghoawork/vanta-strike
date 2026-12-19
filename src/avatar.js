@@ -1,3 +1,4 @@
+import {mags,refill,durations,slotOf,reach,throwFrag,advanceFrag,blastPower,gesture} from './arsenal.js'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -168,7 +169,7 @@ function sentinel(id=0,prototypes=[]){
  return {root,torso,helm,rig,legs,knees,grip,supportArm}
 }
 function pose(b,t,speed,pitch,gun,kick=0,jumping=false){
- if(b.grip.children.length){b.grip.children[0].visible=!gun;b.grip.children[1].visible=!!gun}
+ b.grip.children.forEach((o,i)=>o.visible=gun===i)
  b.grip.position.z=-.32+kick*.035
  b.rig.rotation.x=clamp(pitch,-.6,.75)+kick*.067+.012*Math.sin(t)
  b.helm.rotation.x=pitch*.56
@@ -209,7 +210,7 @@ export function battlePose(b){
  b.rig.rotation.x-=lean
  b.helm.rotation.x-=lean
 
-const progress=1-b.remaining/(b.weapon?1.6:1.18)
+const progress=1-b.remaining/(refill[b.weapon]||1)
 const ramp=(a,z)=>{const t=clamp((progress-a)/(z-a),0,1);return t*t*(3-2*t)}
 const lift=ramp(0,.22)*(1-ramp(.78,1))
 const reach=ramp(.08,.31)*(1-ramp(.71,.93))
@@ -222,5 +223,14 @@ b.supportArm.rotation.x=-.38*reach-.46*pull
 b.supportArm.rotation.y=-.34*reach
 if(b.mag){b.mag.position.y=-.29*pull;b.mag.position.z=.095*pull}
 b.grip.visible=!b.climbing
+b.grip.rotation.set(b.weapon===3?.94:0,b.weapon===3?-.46:0,0)
+if(b.weapon>=2){b.rig.rotation.y-=.36;b.rig.rotation.x+=.12}
+if(b.weapon>=2)b.supportArm.rotation.x-=.48
+if(b.action&&b.actionAge<durations[b.action]){
+ const [x,y,z,push]=gesture(b.action,b.actionAge)
+ b.rig.rotation.x+=x*.82;b.rig.rotation.y+=y*.82;b.rig.rotation.z+=z*.45
+ b.grip.rotation.z=z*.64;b.grip.position.z-=push*.54
+ if(b.action===5&&b.actionAge>.11)b.grip.visible=false
+}
 if(b.climbing)b.rig.rotation.x=1.13
 }

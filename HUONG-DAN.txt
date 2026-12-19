@@ -1,9 +1,14 @@
-VANTA STRIKE 2.5
+VANTA STRIKE 2.6
+Camera • Mặc định nhìn qua vai khi di chuyển và bắn thường. Giữ chuột phải hoặc chạm Ngắm để chuyển vào thước ngắm của súng. Thả chuột hoặc chạm lần nữa để trở về. Vẫn có thể chọn góc nhìn thứ nhất cố định trong Cài đặt.
+Vũ khí • Dùng phím 1–5, con lăn hoặc nút Đổi trên điện thoại. Bài bám đường cong vẫn dùng súng trường.
+3 • Súng lục Ưng, 12 viên. Đấu mạng trúng đầu gây 100 sát thương, thân 35. Trúng lõi trắng hạ drone ngay.
+4 • Dao Nanh. Bấm trái ba lần liên tiếp để chém ba đòn, mỗi đòn 34 sát thương. Bấm phải hoặc chạm Mạnh để đâm 100 sát thương. Cần hướng tâm trúng mục tiêu trong tầm 2,25 m.
+5 • Lựu đạn Xung. Hai quả mỗi mạng, chuột trái hoặc chạm Ném. Đường chấm dự báo quỹ đạo. Nổ sau 1,65 giây, chỉ gây sát thương cho địch, giảm theo khoảng cách và bị thùng chắn. Tự trở lại súng sau khi ném.
 Góc nhìn • Vào Cài đặt → Góc nhìn để chọn thứ nhất hoặc thứ ba qua vai. Camera thu lại khi sát tường. Đạn vẫn xuất phát từ phía người chơi, nên vật chắn trước người có thể chặn phát bắn dù camera nhìn qua được.
 Toàn màn hình • Chạm biểu tượng góc trên bên phải. Khi chuột đang khóa trong trận, nhấn F. Dùng Esc hoặc nút trong menu để thoát. Chỉ hiện trên trình duyệt hỗ trợ.
 Đấu mạng • Máy chủ đối chiếu tư thế đã hiển thị lúc bắn trong giới hạn 550 ms, giữ nguyên giáp hồi sinh. Súng trường bắn theo tâm, shotgun tính từng viên ghém. Tia lửa đã tắt trong đấu mạng. Đeo tai nghe stereo để phân biệt tiếng súng, nạp đạn, bước chân, trượt và tiếp đất theo hướng và khoảng cách.
 Điện thoại • Xoay ngang, mở Cài đặt → Chỉnh bố cục điều khiển. Kéo nút hoặc chọn trong danh sách rồi chỉnh kích thước và độ trong suốt. Dời bảng để chỉnh các nút bị che. Chọn Lưu để dùng lại trên cùng trình duyệt và địa chỉ web. Chọn Mặc định rồi Lưu để đặt lại toàn bộ.
-Tư thế • Nhấn Shift trái để ngồi, Z để nằm, nhấn lại để đứng. Điện thoại có nút Ngồi và Nằm. Vẫn có thể di chuyển chậm, ngắm, bắn hoặc nạp đạn. Nhảy và trượt sẽ thoát tư thế. Bài bám đường cong giữ nguyên vị trí cố định.
+Tư thế • Giữ Shift trái để ngồi trên PC, thả để đứng. Nhấn Z để nằm, nhấn lại để đứng. Điện thoại có nút Ngồi và Nằm. Vẫn có thể di chuyển chậm, ngắm, bắn hoặc nạp đạn. Nhảy và trượt sẽ thoát tư thế. Bài bám đường cong giữ nguyên vị trí cố định.
 Đấu mạng • Máy chủ kiểm tra đường đạn trên giáp, mũ và chân tay của mô hình 3D theo tư thế. Bắn sượt ngoài nhân vật hoặc chỉ trúng súng không gây sát thương.
 Đấu máy • Chơi mới → Dễ để bắn toàn thân hoặc Khó để chỉ bắn lõi trắng. Mỗi drone có 3 máu. Mỗi viên ghém trúng vùng hợp lệ trừ 1 máu, nên một phát shotgun có thể hạ drone ở cự ly gần. Nhặt hộp dấu cộng để hồi tối đa 32 máu.
 Huấn luyện • Trong Bám đường cong, giữ bắn và rê theo lõi trắng. Mục tiêu tự quay đầu. Điểm xanh đã trúng, điểm cam cần bắn bù khi mục tiêu đi qua. Phủ đủ 137 điểm trên 3 đường để hoàn thành.
@@ -25,7 +30,7 @@ Nhấn Ctrl trái hoặc chạm TRƯỢT khi ở trên mặt đất. Nhân vật
 
 Mở Vanta Strike trên Desktop để chơi ở http://127.0.0.1:8180/ trên Chrome. Nếu dùng bản ZIP, chạy node Desktop.cjs --open trong thư mục game. Dữ liệu lưu của bản mở trực tiếp từ tệp HTML tách biệt với địa chỉ mới. Vanta Strike LAN mở phòng mạng. Nhấn lại để mở lại trang của phòng đang chạy. Nếu bản cũ còn sử dụng cổng 8181, bản mới có thể sử dụng 8182. Sử dụng mã QR hoặc địa chỉ trên cửa sổ phòng hiện tại.
 TRANG BỊ VÀ LEO THÙNG
-Chọn TRANG BỊ từ menu chính hoặc phòng LAN. Chọn một trong ba nhân vật. Vào Chớp hoặc Búa để chọn skin riêng cho mỗi súng. Bấm Đặt làm súng khởi đầu để chọn súng cầm khi bắt đầu trận và hồi sinh. Vẫn có thể đổi giữa hai súng trong trận. Trang bị không thay đổi sức mạnh. Lựa chọn lưu theo trình duyệt và địa chỉ trang nếu cho phép lưu trữ.
+Chọn TRANG BỊ từ menu chính hoặc phòng LAN. Chọn một trong ba nhân vật. Chọn từng món để đổi skin. Nhấn Dùng khi vào trận để đặt trang bị khởi đầu. Skin không thay đổi sức mạnh. Lựa chọn lưu theo trình duyệt và địa chỉ trang nếu cho phép lưu trữ.
 Hướng mặt về thùng, tiến sát và nhấn Space hoặc chạm Nhảy. Khi với tới mép, nhân vật tự bám và kéo lên. Trong lúc leo, súng được hạ xuống và việc nạp đạn bị ngắt. Có thể tiếp tục nhảy, bắn và trượt trên nóc thùng. Đi qua mép để xuống đất.
 Nếu máy chủ LAN bản cũ đang chạy, dừng bằng Ctrl+C rồi mở lại Vanta Strike LAN. Tải lại trang trên các máy khác.
 Mở Trang bị từ menu. Chọn nhân vật hoặc súng, kéo để xoay và bấm Xuất GLB. GLB xuất theo trang bị đã chọn.
@@ -60,7 +65,7 @@ Nếu vừa nhấn Esc, hãy đợi 2 giây trước khi nhấn Tiếp tục đ�
 Bảo vệ đỉnh tháp qua 5 đợt. Đợt cuối có drone chỉ huy và quân hộ tống.
 WASD di chuyển, Space nhảy, Ctrl trái trượt. Thời gian hồi 2,25 giây.
 Bắn từng loạt ngắn để giữ độ chính xác. Shotgun hiệu quả nhất ở cự ly gần.
-Chuột trái bắn, chuột phải ngắm. R nạp đạn. 1 súng trường, 2 shotgun. Có thể dùng con lăn.
+Chuột trái bắn, chuột phải ngắm. R nạp đạn. 1 súng trường, 2 shotgun, 3 súng lục, 4 dao, 5 lựu đạn. Có thể dùng con lăn.
 P hoặc Esc tạm dừng. Chọn Màn hình chính để rời trận.
 Radar đánh dấu drone màu đỏ và hộp hồi máu màu xanh. Ánh sáng ở mắt drone tăng trước khi bắn.
 Hạ liên tiếp trong vòng 3 giây để nhân điểm, tối đa x5.
