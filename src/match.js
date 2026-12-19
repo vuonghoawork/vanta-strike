@@ -51,7 +51,7 @@ function shoot(a,m,now){
 if(now<a.next-22)return
 const pair=framePair(history,m.view,now)
 if(m.view&&!pair)return
-const paths=[],targets=[]
+const paths=[],targets=[],heads=new Set()
 const action=a.w===3?([1,2,3,4].includes(m.action)?m.action:1):a.w===4?5:0
 if(action===5&&!a.grenades)return
 a.action=action;a.actionStart=now
@@ -85,7 +85,7 @@ for(let j=0;j<(a.w===1?10:1);j++){
 let radius=a.w===1?Math.sqrt(j/9)*(m.ads?.068:.099):0
 let d=aim.clone().set(Math.cos(j*2.4+now)*radius,Math.sin(j*2.4+now)*radius,-1).normalize().applyEuler(rotation)
 ray.set(start,d)
-let dist=a.w===3?reach:70,target,value
+let dist=a.w===3?reach:70,target,value,head=false
 for(let b of surfaces)if(ray.intersectBox(b,point))dist=Math.min(dist,point.distanceTo(start))
 probe.set(start,d)
 for(const [player,body] of targets){
@@ -94,22 +94,23 @@ for(const [player,body] of targets){
  const hit=probe.intersectObject(body.root,true)[0]
  if(!hit||hit.distance>=dist)continue
  target=player;dist=hit.distance
- const head=hit.object.parent===body.helm
+ head=hit.object.parent===body.helm
  value=a.w===3?(action===4?100:34):a.w===2?(head?100:35):a.w===1?16:head?44:24
 }
 // Endpoint coordinates and contact type: air, scenery, player.
 const end=start.clone().addScaledVector(d,dist)
 paths.push([end.x,end.y,end.z,target?2:dist<70?1:0])
+if(target&&head)heads.add(target)
 if(target)damage.set(target,(damage.get(target)||0)+value)
 }
 if(!action)all({type:'shot',id:a.id,w:a.w,paths})
-applyDamage(a,damage,now)
+applyDamage(a,damage,now,start,heads)
 }
-function applyDamage(a,damage,now){
+function applyDamage(a,damage,now,origin,heads){
 for(let [b,n] of damage){
-b.hp=Math.max(0,b.hp-n)
+const amount=Math.min(b.hp,n);b.hp-=amount
 if(!b.hp){b.dead=now+3000;b.deaths++;a.kills++}
-all({type:'hit',from:a.id,to:b.id,kill:!b.hp,name:a.name,victim:b.name})
+all({type:'hit',damage:amount,head:!!heads?.has(b),origin:origin.toArray(),from:a.id,to:b.id,kill:!b.hp,name:a.name,victim:b.name})
 if(a.kills>=10){winner=a.name;reset=now+8000;break}
 }
 }
@@ -163,7 +164,7 @@ for(let i=bombs.length-1;i>=0&&!reset;i--){
   if(n)damage.set(b,n)
  }
  all({type:'burst',pos:f.pos.toArray(),id:f.id})
- applyDamage(f.owner,damage,now)
+ applyDamage(f.owner,damage,now,f.pos)
 }
 if(reset&&now>=reset){
 reset=0;winner=''

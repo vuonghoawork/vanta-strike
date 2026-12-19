@@ -57,7 +57,7 @@
 <label>Góc nhìn<select id="camera"><option>Thứ nhất</option><option>Qua vai → Ngắm FPS</option></select></label>
 <label>Độ phân giải<select id="quality"><option>Tiết kiệm</option><option>Chuẩn</option><option>Cao</option></select></label>
 <label>Hiển thị FPS<input id="fps" type="checkbox"></label>
-<button id="editLayout">CHỈNH BỐ CỤC ĐIỀU KHIỂN</button><button id="back">QUAY LẠI</button></section><div id="tip"></div></main><footer>VS &nbsp; // &nbsp; 2.6 &nbsp; ▰▰▰</footer></div>
+<button id="editLayout">CHỈNH BỐ CỤC ĐIỀU KHIỂN</button><button id="back">QUAY LẠI</button></section><div id="tip"></div></main><footer>VS &nbsp; // &nbsp; 2.7 &nbsp; ▰▰▰</footer></div>
 <style>
 #studio{position:fixed;inset:0;touch-action:none;cursor:grab;background:radial-gradient(ellipse at center,transparent 50%,#040a1e99);font-family:Arial}
 #studio nav{position:absolute;bottom:5%;left:50%;transform:translateX(-50%);display:flex;gap:6px;white-space:nowrap}
@@ -201,4 +201,57 @@
 body:has(#studio:not([hidden])) #screenBtn{display:none}
 </style>
 <button hidden id="screenBtn" title="Toàn màn hình (F)" aria-label="Toàn màn hình"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15"/></svg></button>
-<style>#studio nav{max-width:96vw;overflow-x:auto}#studio nav button{flex-shrink:0}#camera{max-width:68%}</style><script>/*GAME*/</script></html>
+<style>#studio nav{max-width:96vw;overflow-x:auto}#studio nav button{flex-shrink:0}#camera{max-width:68%}</style><style>
+#pad{--unit:clamp(38px,min(11.5vh,6.8vw),78px);--safeL:max(1vw,env(safe-area-inset-left));--safeR:max(1vw,env(safe-area-inset-right))}
+#pad button[data-act]:not(#choices button),#pad #base{background:#06101f6b;box-shadow:inset 0 0 0 1px #05081855,0 1px 4px #050b1430;border:1.4px solid #f2f7ffc2;border-radius:50%;color:white}
+#pad [data-act] svg{pointer-events:none;width:72%;height:72%;filter:drop-shadow(0 1px 1px #0008)}
+#pad #base{width:calc(var(--unit)*2.12);height:calc(var(--unit)*2.12);left:calc(17vw - var(--unit)*1.06);bottom:calc(25vh - var(--unit)*1.06);background:radial-gradient(circle,#fff1 33%,#0a101864 35%,#06121b80)}
+#pad #base:after{content:"";position:absolute;inset:6%;border:3px dashed #fff6;clip-path:polygon(43% 0,57% 0,57% 43%,100% 43%,100% 57%,57% 57%,57% 100%,43% 100%,43% 57%,0 57%,0 43%,43% 43%);border-radius:50%;pointer-events:none}
+#pad #stick{width:39%;height:39%;background:#edf5ffe0;box-shadow:0 2px 6px #0005;border:1px solid white}
+#pad button[data-act=fire]:not(#leftFire){width:calc(var(--unit)*1.62);height:calc(var(--unit)*1.62);right:calc(18vw - var(--unit)*.81);bottom:calc(25vh - var(--unit)*.81);background:radial-gradient(circle,#1118276b 55%,#170e14a8 57%);border:2px solid #ffd483;box-shadow:inset 0 0 0 3px #351d10a6,0 0 0 2px #ffaa325e}
+#pad #leftFire,#pad [data-act=dash]{width:var(--unit);height:var(--unit);top:calc(43vh - var(--unit)*.5);bottom:auto;left:calc(24vw - var(--unit)*.5)}
+#pad [data-act=dash]{left:calc(24vw - var(--unit)*1.63)}
+#pad #ads{right:var(--safeR);bottom:calc(46vh - var(--unit)*.5)}
+#pad [data-act=jump]{right:var(--safeR);bottom:calc(30vh - var(--unit)*.5)}
+#pad #crouch{right:max(var(--safeR),calc(6.5vw - var(--unit)*.5));bottom:max(3.5vh,env(safe-area-inset-bottom))}
+#pad #prone{right:calc(18vw - var(--unit)*.5);bottom:max(2vh,env(safe-area-inset-bottom))}
+#pad [data-act=reload]{left:var(--safeL);right:auto;bottom:calc(36vh - var(--unit)*.5)}
+#pad [data-act=swap]{left:var(--safeL);right:auto;bottom:calc(51vh - var(--unit)*.5)}
+#pad [data-act=pause],#pad #rank{top:max(1.7vh,env(safe-area-inset-top));width:var(--unit);height:var(--unit)}
+#pad [data-act=pause]{right:calc(var(--safeR) + 49px)}
+#pad #rank{left:calc(var(--safeL) + min(17vw,29vh) + 10px)}
+#pad #choices:not([hidden]) button{bottom:13vh}
+#pad button[data-act].pressed:not(#choices button),#pad button[data-act].active:not(#choices button){background:#83fff2de;color:#102234;border-color:white;box-shadow:0 0 18px #67fff390}
+#pad button[data-act=fire].pressed:not(#leftFire),#pad #leftFire.pressed{background:#ffb83bd6;color:white;box-shadow:0 0 20px #ffc233b0}
+#pad.editing:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,transparent calc(50% - .5px),#ff735b9e 50%,transparent calc(50% + .5px)),linear-gradient(transparent calc(50% - .5px),#ff735b9e 50%,transparent calc(50% + .5px))}
+#rack{position:fixed;right:max(1vw,env(safe-area-inset-right));top:calc(max(1.7vh,env(safe-area-inset-top)) + max(48px,12.6vh));width:clamp(156px,22vw,318px);display:grid;grid-template-columns:repeat(4,1fr);gap:3px;z-index:5;color:#fff;pointer-events:none;font:700 clamp(11px,2.8vh,18px) "Segoe UI",Arial}
+.mobile #rack{pointer-events:auto;touch-action:none}
+#rack button{position:relative;display:flex;align-items:center;justify-content:center;background:linear-gradient(125deg,#07152bd9,#13273ead);padding:0;border:1px solid #c5eeff5c;border-radius:3px;height:clamp(36px,10.7vh,78px);font:inherit;letter-spacing:0;overflow:hidden;touch-action:none}
+#rack button:active{background:#238c87}
+#rack button svg{width:87%;height:53%;margin-bottom:24%;fill:currentColor;filter:drop-shadow(0 2px 2px #020a12)}
+#rack button b{position:absolute;left:8%;bottom:3%;font-size:.93em;letter-spacing:.02em}
+#rack button:first-child{grid-column:1/-1;height:clamp(42px,13vh,92px);background:linear-gradient(100deg,#071528ef,#132b45c4);display:grid;grid-template-columns:43% 57%;border-left:3px solid var(--ice);clip-path:polygon(0 0,94% 0,100% 24%,100% 100%,0 100%)}
+#rack button:first-child svg{height:80%;width:95%;margin:0}
+#rack strong{font:italic 800 2em/.98 Arial;white-space:nowrap}
+#rack strong span{font:600 .54em Arial;color:#dceafa}
+#rack small{display:block;font-size:.88em;letter-spacing:.06em;white-space:nowrap}
+#rack .count{padding:0 0 4px 10%}
+#rack i{position:absolute;bottom:0;left:0;height:3px;width:100%;transform-origin:left;background:#70fff1}
+#rack .empty{opacity:.5}
+#rack button:disabled{cursor:default}
+@media(max-height:345px){#rack{top:48px;width:148px}#rack button:first-child{height:38px}#rack button{height:34px}}
+</style>
+<section id="rack" hidden aria-label="Vũ khí"></section>
+
+<style>
+@media (max-aspect-ratio:3/2) and (orientation:landscape){
+ #pad #base{left:calc(19vw - var(--unit)*1.06)}
+ #pad [data-act=reload]{bottom:36vh}
+ #pad [data-act=swap]{bottom:50vh}
+ #pad #leftFire{left:26vw}
+ #pad [data-act=dash]{left:calc(26vw - var(--unit)*1.14)}
+ #pad #prone{right:calc(19vw - var(--unit)*.5)}
+ #pad button[data-act=fire]:not(#leftFire){right:calc(19vw - var(--unit)*.81)}
+}
+#pad.editing #rotate{pointer-events:none}
+</style><script>/*GAME*/</script></html>

@@ -1,4 +1,6 @@
-VANTA STRIKE 2.6
+VANTA STRIKE 2.7
+HUD • Bản đồ ở góc trái, la bàn phía trên, máu ở giữa phía dưới. Điện thoại có nút bắn chính phía dưới bên phải và nút phụ cạnh trượt bên trái. Chạm vũ khí dự phòng phía trên bên phải để đổi nhanh. Chạm vũ khí đang dùng để nạp. Nếu đã lưu bố cục khác, chọn Cài đặt → Chỉnh bố cục điều khiển → Mặc định → Lưu để dùng toàn bộ vị trí mới.
+Phản hồi bắn • Chớp xanh tại nòng súng của bạn. Số trên mục tiêu là máu thực bị trừ. Số đỏ báo trúng đầu hoặc lõi drone, vòng cung đỏ báo hướng nhận sát thương. Đối thủ vẫn chỉ thấy đường đạn của bạn.
 Camera • Mặc định nhìn qua vai khi di chuyển và bắn thường. Giữ chuột phải hoặc chạm Ngắm để chuyển vào thước ngắm của súng. Thả chuột hoặc chạm lần nữa để trở về. Vẫn có thể chọn góc nhìn thứ nhất cố định trong Cài đặt.
 Vũ khí • Dùng phím 1–5, con lăn hoặc nút Đổi trên điện thoại. Bài bám đường cong vẫn dùng súng trường.
 3 • Súng lục Ưng, 12 viên. Đấu mạng trúng đầu gây 100 sát thương, thân 35. Trúng lõi trắng hạ drone ngay.
