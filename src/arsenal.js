@@ -1,6 +1,38 @@
 import {Vector3,Ray} from 'three'
 export const mags=[30,7,12,1,2], refill=[1.18,1.6,1.05], durations=[0,.30,.31,.42,.74,.65]
+export const pickupDuration=.42
 export const slotOf=n=>Number.isInteger(n)&&n>=0&&n<5?n:0
+export const heldSlot=n=>Number.isInteger(n)&&n>=-1&&n<5?n:-1
+export const startOwned=()=>[false,false,true,true,true]
+export const startWeapon=n=>[2,3,4].includes(n)?n:2
+export const maps=[
+ {
+  name:'Đỉnh tháp 07',day:false,
+  blocks:[[-8,-8,5,3,4],[8,8,5,3,4],[8,-8,4,2,5],[-8,8,4,2,5],[-15,0,3,3,6],[15,0,3,3,6],[0,-15,6,1.9,3],[0,15,6,1.9,3],[-5,0,2,1.45,2],[5,0,2,1.45,2]],
+  spawns:[[-16,-15],[16,15],[-16,15],[16,-15],[0,9],[0,-9],[-10,0],[10,0]],
+  groundSpawns:[
+   [0,-2.6,5.8,.4],[1,2.6,5.8,-.5],
+   [1,-2.6,-5.8,2.6],[0,2.6,-5.8,-2.5],
+   [0,-12.2,-12.2,.8],[0,12.2,12.2,-2.3],
+   [1,-12.2,12.2,-.7],[1,12.2,-12.2,2.4],
+   [0,0,0,.2],[1,-11.5,0,1.4],[0,11.5,0,-1.4]
+  ]
+ },
+ {
+  name:'Trạm quang năng 12',day:true,
+  blocks:[[0,0,5,1.8,5],[-11,-11,6,3,3],[11,11,6,3,3],[11,-11,3,3,6],[-11,11,3,3,6],[-7,0,2.5,2.4,6],[7,0,2.5,2.4,6],[0,-11,6,1.5,2.5],[0,11,6,1.5,2.5],[-15,4,3,2,3],[15,-4,3,2,3]],
+  spawns:[[-16,-16],[16,16],[-16,16],[16,-16],[0,7.5],[0,-7.5],[-11.5,0],[11.5,0]],
+  groundSpawns:[
+   [0,-2.8,6.2,.35],[1,2.8,6.2,-.45],
+   [1,-2.8,-6.2,2.5],[0,2.8,-6.2,-2.4],
+   [0,-15.5,-11,.7],[0,15.5,11,-2.2],
+   [1,-15.5,11,-.6],[1,15.5,-11,2.3],
+   [0,-11.5,-4.5,1.2],[1,11.5,4.5,-1.3],
+   [0,0,15.5,.1]
+  ]
+ }
+]
+export const groundSpawns=maps[0].groundSpawns
 export const reach=2.25
 export function throwFrag(origin,direction){
  const v=direction.clone().multiplyScalar(14)

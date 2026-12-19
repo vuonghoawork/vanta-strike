@@ -2,7 +2,7 @@
 export function samplePose(first,last,t){
  if(!first||first.life!==last.life||first===last)return last
  const a={...(t<.5?first:last)}
- for(const key of ['x','y','z','pitch','slide','crouch','prone','phase','stride','reload','blast']){
+ for(const key of ['x','y','z','pitch','slide','crouch','prone','phase','stride','reload','blast','sw','ads','pk','climbU']){
   const x=first[key]||0
   a[key]=x+((last[key]||0)-x)*t
  }

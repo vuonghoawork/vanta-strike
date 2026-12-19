@@ -1,4 +1,4 @@
-import {mags,refill,durations,slotOf,reach,throwFrag,advanceFrag,blastPower,gesture} from './arsenal.js'
+import {mags,refill,durations,pickupDuration,slotOf,reach,throwFrag,advanceFrag,blastPower,gesture} from './arsenal.js'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -74,6 +74,29 @@ function forge(g,variant=0){
  }
  for(let [m,a] of batches)mesh(g,mergeGeometries(a),m,0,0,0)
  return g
+}
+function makeClimbArms(parent,variant=0){
+ const list=[]
+ for(let s of [-1,1]){
+  let glove=new T.Group()
+  plate(glove,rubber,0,.043,-.011,.135,.084,.142,.036,weave)
+  plate(glove,metal,0,.083,-.011,.113,.028,.091,.009)
+  plate(glove,brass,0,.101,.006,.064,.006,.012)
+  for(let j=0;j<4;j++){
+   let x=(j-1.5)*.033,z=-.117+Math.abs(j-1.6)*.011
+   beam(glove,obs,[x,.062,-.043],[x,.038,z],.019,.017)
+   beam(glove,rubber,[x,.038,z],[x,.017,z-.041],.017,.015,weave)
+  }
+  beam(glove,obs,[-s*.044,.036,.02],[-s*.088,.027,-.061],.026,.018)
+  forge(glove,variant);parent.add(glove)
+  let sleeve=new T.Group()
+  beam(sleeve,obs,[0,0,0],[0,1,0],.095,.061,weave)
+  beam(sleeve,metal,[0,.4,0],[0,.88,0],.097,.077)
+  beam(sleeve,brass,[0,.81,0],[0,.85,0],.081)
+  forge(sleeve,variant);parent.add(sleeve)
+  glove.visible=sleeve.visible=false;list.push({glove,sleeve,s})
+ }
+ return list
 }
 // Sentinel: articulated exosuit, origin at eye height
 function sentinel(id=0,prototypes=[]){
@@ -166,15 +189,18 @@ function sentinel(id=0,prototypes=[]){
  for(let [i,model] of prototypes.entries()){
   let gun=model.clone();gun.scale.setScalar(.69);gun.visible=i===0;grip.add(gun)
  }
- return {root,torso,helm,rig,legs,knees,grip,supportArm}
+ let climbArms=makeClimbArms(root,id)
+ return {root,torso,helm,rig,legs,knees,grip,supportArm,climbArms}
 }
 function pose(b,t,speed,pitch,gun,kick=0,jumping=false){
  b.grip.children.forEach((o,i)=>o.visible=gun===i)
- b.grip.position.z=-.32+kick*.035
+ b.grip.position.set(.118,-.038,-.32+kick*.035)
  b.rig.rotation.x=clamp(pitch,-.6,.75)+kick*.067+.012*Math.sin(t)
- b.helm.rotation.x=pitch*.56
+ b.helm.rotation.set(pitch*.56,0,0)
+ b.torso.rotation.y=0
  b.torso.rotation.z=.038*Math.sin(t)*speed
  b.torso.position.y=-.78+Math.sin(t*2)*.016*speed
+ b.supportArm.rotation.set(0,0,0)
  for(let i=0;i<2;i++){
  let a=t+i*pi
  b.legs[i].rotation.x=jumping?(i?.14:.83):.085+Math.sin(a)*.58*speed
@@ -184,12 +210,14 @@ function pose(b,t,speed,pitch,gun,kick=0,jumping=false){
 }
 
 
-export {obs,rubber,metal,pearl,brass,red,teal,armor,weave,luminous,piece,plate,beam,shell,forge,sentinel,pose}
+export {obs,rubber,metal,pearl,brass,red,teal,armor,weave,luminous,piece,plate,beam,shell,forge,makeClimbArms,sentinel,pose}
 // Shared by the render and match loops. The eye is the origin for every posture.
 export function lowerBy(crouch,prone){return .49*crouch+1.20*prone}
 export function battlePose(b){
  const c=b.crouch||0,p=b.prone||0,s=b.slide||0
- pose(b,b.phase||0,b.stride||0,b.pitch,b.weapon,Math.max(0,b.blast||0)/.075,b.air||b.climbing)
+ const aimAmt=!b.climbing&&!(b.remaining>0)&&!(b.swap>0)&&!(b.pickup>0)&&b.weapon>=0&&b.weapon<3?clamp(b.ads||0,0,1):0
+ const kick=Math.max(0,b.blast||0)/.075*(1-.65*aimAmt)
+ pose(b,b.phase||0,(b.stride||0)*(1-.55*aimAmt),b.pitch,b.weapon,kick,b.air||b.climbing)
  b.torso.rotation.z+=s*.16
  for(let i=0;i<2;i++){
   const leg=b.legs[i],knee=b.knees[i]
@@ -222,15 +250,96 @@ b.helm.rotation.x-=.19*lift
 b.supportArm.rotation.x=-.38*reach-.46*pull
 b.supportArm.rotation.y=-.34*reach
 if(b.mag){b.mag.position.y=-.29*pull;b.mag.position.z=.095*pull}
-b.grip.visible=!b.climbing
+b.grip.visible=!b.climbing&&b.weapon>=0
 b.grip.rotation.set(b.weapon===3?.94:0,b.weapon===3?-.46:0,0)
-if(b.weapon>=2){b.rig.rotation.y-=.36;b.rig.rotation.x+=.12}
-if(b.weapon>=2)b.supportArm.rotation.x-=.48
+if(b.weapon<0){b.rig.rotation.x-=.42;b.supportArm.rotation.x-=.55}
+if(b.weapon>=2){
+ const hip=b.weapon===2?1-aimAmt:1
+ b.rig.rotation.y-=.36*hip;b.rig.rotation.x+=.12*hip
+ b.supportArm.rotation.x-=.48*hip
+}
+if(b.pickup>0&&!b.climbing){
+ const pkPhase=clamp(1-b.pickup/pickupDuration,0,1),pkDip=Math.sin(pkPhase*pi)
+ const bend=.34*pkDip*(1-p)
+ b.torso.rotation.x-=bend
+ b.torso.position.y+=.78*(1-Math.cos(bend))
+ b.torso.position.z+=.78*Math.sin(bend)
+ for(let i=0;i<2;i++){
+  b.legs[i].rotation.x+=.28*pkDip*(1-p)
+  b.knees[i].rotation.x-=.52*pkDip*(1-p)
+ }
+ b.helm.rotation.x-=.28*pkDip
+ b.rig.rotation.x-=.82*pkDip
+ b.rig.rotation.y+=.18*pkDip
+ b.supportArm.rotation.x-=.44*pkDip
+ b.grip.position.y-=.14*pkDip
+ b.grip.position.z-=.08*pkDip
+}
+if(b.swap>0&&!(b.remaining>0)&&!(b.pickup>0)&&!b.climbing&&b.weapon>=0){
+ const swPhase=clamp(1-b.swap/.24,0,1),swK=1-swPhase
+ b.rig.rotation.x-=.72*swK
+ b.rig.rotation.z+=swK*(b.weapon?.42:.58)
+ b.rig.rotation.y+=.26*swK
+ b.grip.position.y-=.22*swK
+ b.grip.position.x-=.08*swK
+ b.grip.position.z+=.08*swK
+ b.grip.rotation.z+=swK*(b.weapon?.72:1.02)
+ b.grip.rotation.x+=swK*(.17+.09*Math.sin(swPhase*9))
+ b.supportArm.rotation.x-=.45*swK
+ b.supportArm.rotation.y-=.28*swK
+}
+if(aimAmt>0){
+ b.grip.position.x=T.MathUtils.lerp(b.grip.position.x,.016,aimAmt)
+ b.grip.position.y+=.088*aimAmt
+ b.grip.position.z+=.06*aimAmt
+ b.rig.rotation.x+=.07*aimAmt
+ b.rig.rotation.y+=.16*aimAmt
+ b.rig.rotation.z-=.05*aimAmt
+ b.helm.rotation.z-=.15*aimAmt
+ b.helm.rotation.x-=.06*aimAmt
+ b.helm.rotation.y+=.05*aimAmt
+ b.supportArm.rotation.y+=.16*aimAmt
+ b.supportArm.rotation.x+=.1*aimAmt
+}
 if(b.action&&b.actionAge<durations[b.action]){
  const [x,y,z,push]=gesture(b.action,b.actionAge)
  b.rig.rotation.x+=x*.82;b.rig.rotation.y+=y*.82;b.rig.rotation.z+=z*.45
  b.grip.rotation.z=z*.64;b.grip.position.z-=push*.54
  if(b.action===5&&b.actionAge>.11)b.grip.visible=false
 }
-if(b.climbing)b.rig.rotation.x=1.13
+b.rig.visible=!b.climbing
+if(b.climbArms)for(let a of b.climbArms)a.glove.visible=a.sleeve.visible=false
+if(b.climbing){
+ const u=clamp(b.climbU??.35,0,1)
+ const ease=x=>{x=clamp(x,0,1);return x*x*(3-2*x)}
+ const pull=ease((u-.17)/.47),over=ease((u-.64)/.36)
+ const cLean=-.28*ease(u/.22)*(1-over)
+ b.torso.rotation.x=cLean
+ b.torso.position.y=-.78+.78*(1-Math.cos(cLean))
+ b.torso.position.z=-.78*Math.sin(cLean)
+ b.helm.rotation.set(.18*ease(u/.22)*(1-pull)-.1*over,0,0)
+ b.legs[0].rotation.x=.92*ease(u/.22)-.48*over
+ b.knees[0].rotation.x=-1.18*ease(u/.22)+.45*over
+ b.legs[1].rotation.x=.32*ease(u/.22)+.72*pull*(1-over)
+ b.knees[1].rotation.x=-.65*ease(u/.22)-.52*pull*(1-over)
+ if(b.climbArms){
+  const shoulder=V(),target=V(),dir=V()
+  for(let {glove,sleeve,s} of b.climbArms){
+   const reach=ease((u-(s>0?.043:0))/.17)*(1-ease((u-.59)/.18))
+   glove.visible=sleeve.visible=reach>.01
+   if(!glove.visible)continue
+   shoulder.set(s*.29,-.32,0)
+   if(b.climbLip){
+    target.set(b.climbLip.x+s*.239,b.climbLip.y,b.climbLip.z)
+   }else{
+    target.set(s*.239,.28-1.12*pull-.24*over,-.54+.22*over)
+   }
+   glove.position.copy(shoulder).lerp(target,reach)
+   glove.rotation.set(0,0,0)
+   dir.copy(glove.position).sub(shoulder)
+   sleeve.position.copy(shoulder);sleeve.scale.y=Math.max(.001,dir.length())
+   sleeve.quaternion.setFromUnitVectors(V(0,1,0),dir.normalize())
+  }
+ }
+}
 }

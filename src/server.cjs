@@ -1,5 +1,6 @@
 const {WebSocketServer}=require('ws'),http=require('http'),os=require('os'),fs=require('fs'),{Vector3:V,Ray,Box3,Sphere}=require('three')
-const html=fs.readFileSync(__dirname+'/index.html')
+const htmlPath=__dirname+'/index.html'
+const html=fs.readFileSync(htmlPath)
 const qr=require('qrcode-generator')
 function invitations(){
 return Object.entries(os.networkInterfaces()).sort(([a],[b])=>Number(/wi-fi|wlan/i.test(b))-Number(/wi-fi|wlan/i.test(a))).flatMap(([name,items])=>items.filter(i=>i.family==='IPv4'&&!i.internal).map(i=>{
@@ -33,7 +34,7 @@ function probe(n){
   const req=http.get({host:'127.0.0.1',port:n,path:'/',agent:false,timeout:1800},res=>{
    let data=''
    res.setEncoding('utf8')
-   res.on('data',s=>{data+=s;if(data.length>2000000){resolve('busy');res.destroy()}})
+   res.on('data',s=>{data+=s;if(data.length>4000000){resolve('busy');res.destroy()}})
    res.on('end',()=>resolve(data===html.toString('utf8')?'current':data.includes('<title>VANTA STRIKE')?'old':'busy'))
    res.on('error',()=>resolve('busy'))
   })
@@ -50,12 +51,16 @@ function listen(){
 }
 server.on('error',async err=>{
  if(auto&&err.code==='EADDRINUSE'&&await probe(port)==='current'){openGame();return}
+ if(err.code==='EADDRINUSE'&&port<8195){port++;listen();return}
  console.error(err.message);process.exit(1)
 })
 async function launch(){
- const states=await Promise.all([8181,8182].map(probe))
- if(states.includes('current')){port=8181+states.indexOf('current');openGame();return}
- if(states[0]==='old'&&states[1]==='free')port=8182
+ const ports=Array.from({length:15},(_,i)=>8181+i)
+ const states=await Promise.all(ports.map(probe))
+ const current=states.indexOf('current')
+ if(current>=0){port=ports[current];openGame();return}
+ const free=states.indexOf('free')
+ if(free>=0)port=ports[free]
  listen()
 }
 if(auto)launch();else listen()
