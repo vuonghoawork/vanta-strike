@@ -2968,22 +2968,89 @@ function shutdown(){
  let p=peer;peer=null;p?.destroy()
  stopRoom?.();stopRoom=null
 }
+const _enc=new TextEncoder(),_dec=new TextDecoder()
+function _mqttStr(s){const b=_enc.encode(s);return [b.length>>8,b.length&255,...b]}
+function _mqttLen(n){const o=[];do{let d=n&127;n>>=7;if(n>0)d|=128;o.push(d)}while(n>0);return o}
+function _mqttPkt(type,body){return new Uint8Array([type,..._mqttLen(body.length),...body])}
+function openWssRelay(onMsg,onReady,onFail){
+ const brokers=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt']
+ let idx=0,ws=null,ping=0,wait=0,closed=false,ready=false,pid=1
+ const ctrl={
+  sub:topic=>{if(ws?.readyState===1)ws.send(_mqttPkt(0x82,[(pid>>8)&255,pid++&255,..._mqttStr(topic),0]))},
+  pub:(topic,msg)=>{if(ws?.readyState===1)ws.send(_mqttPkt(0x30,[..._mqttStr(topic),..._enc.encode(msg)]))},
+  close:()=>{closed=true;clearInterval(ping);clearTimeout(wait);try{ws?.close()}catch{}}
+ }
+ function connectNext(){
+  if(closed)return
+  if(idx>=brokers.length){onFail();return}
+  const url=brokers[idx++]
+  let buf=new Uint8Array(0)
+  try{ws=new WebSocket(url,['mqtt'])}catch{connectNext();return}
+  ws.binaryType='arraybuffer'
+  clearTimeout(wait)
+  wait=setTimeout(()=>{if(!ready&&!closed){try{ws.close()}catch{};connectNext()}},6500)
+  ws.onopen=()=>{
+   const cid='vs7_'+Math.random().toString(36).slice(2,10)
+   ws.send(_mqttPkt(0x10,[..._mqttStr('MQTT'),4,2,0,30,..._mqttStr(cid)]))
+  }
+  ws.onmessage=e=>{
+   const chunk=new Uint8Array(e.data)
+   const merged=new Uint8Array(buf.length+chunk.length)
+   merged.set(buf);merged.set(chunk,buf.length);buf=merged
+   let off=0
+   while(off+2<=buf.length){
+    const type=buf[off]>>4
+    let mul=1,len=0,p=off+1,ok=false
+    while(p<buf.length){const b=buf[p++];len+=(b&127)*mul;mul*=128;if(!(b&128)){ok=true;break}}
+    if(!ok||p+len>buf.length)break
+    const end=p+len
+    if(type===2&&!ready){
+     ready=true;clearTimeout(wait)
+     ping=setInterval(()=>{if(ws?.readyState===1)ws.send(new Uint8Array([0xC0,0]))},15000)
+     onReady()
+    }else if(type===3){
+     const tl=(buf[p]<<8)|buf[p+1]
+     const topic=_dec.decode(buf.subarray(p+2,p+2+tl))
+     const payload=_dec.decode(buf.subarray(p+2+tl,end))
+     onMsg(topic,payload)
+    }
+    off=end
+   }
+   if(off>0)buf=buf.subarray(off)
+  }
+  ws.onerror=()=>{if(!ready&&!closed){clearTimeout(wait);try{ws.close()}catch{};connectNext()}}
+  ws.onclose=()=>{
+   clearInterval(ping);clearTimeout(wait)
+   if(closed)return
+   if(!ready)connectNext()
+   else onFail()
+  }
+ }
+ connectNext()
+ return ctrl
+}
 function webSocketBridge(){
- const ws={readyState:0,close:shutdown,send:null}
+ let relay=null,reaper=0,retryJoin=0
+ const guests=new Map()
+ const cid=Math.random().toString(36).slice(2,10)
+ const prefix='vs7/'+roomCode
+ const closeAll=()=>{
+  clearInterval(reaper);clearInterval(retryJoin);clearTimeout(roomTimer)
+  if(relay){
+   if(hosting)for(const gcid of guests.keys())relay.pub(prefix+'/s/'+gcid,'__closed__')
+   else relay.pub(prefix+'/c/'+cid,'__bye__')
+   relay.close();relay=null
+  }
+  for(const g of guests.values())g.remote.close()
+  guests.clear()
+  shutdown()
+ }
+ const ws={readyState:0,close:closeAll,send:null}
  const fail=reason=>{if(socket===ws){leave(reason);networkMenu();$('tip').textContent=reason}}
  roomTimer=setTimeout(()=>fail('Không kết nối được. Kiểm tra mã phòng hoặc thử mạng khác.'),22000)
- const serverName='vanta21-'+roomCode
- const iceServers=[
-  {urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun2.l.google.com:19302','stun:stun.cloudflare.com:3478']},
-  {urls:'turn:openrelay.metered.ca:80',username:'openrelayproject',credential:'openrelayproject'},
-  {urls:'turn:openrelay.metered.ca:443',username:'openrelayproject',credential:'openrelayproject'},
-  {urls:'turn:openrelay.metered.ca:443?transport=tcp',username:'openrelayproject',credential:'openrelayproject'},
-  {urls:'turns:openrelay.metered.ca:443?transport=tcp',username:'openrelayproject',credential:'openrelayproject'}
- ]
- const session=peer=new Peer(hosting?serverName:undefined,{secure:true,debug:0,config:{iceServers,iceCandidatePoolSize:4}})
  function connectLocal(push){
   ws.readyState=1;ws.send=push
-  clearTimeout(roomTimer);ws.onopen()
+  ws.onopen()
  }
  function listen(handler,send,close){
   const events={}
@@ -2991,35 +3058,54 @@ function webSocketBridge(){
   handler(channel)
   return {input:s=>{if(typeof s==='string'&&s.length<4096)events.message?.(s)},close:()=>{channel.readyState=3;events.close?.()}}
  }
- session.on('error',err=>{
-  if(hosting&&online&&err.type!=='network')return
-  fail(err.type==='peer-unavailable'?'Phòng không tồn tại hoặc chủ phòng đã thoát.':'Không thể kết nối phòng. Hãy thử tạo lại.')
- })
- session.on('open',()=>{
+ let accept=null
+ relay=openWssRelay((topic,payload)=>{
   if(socket!==ws)return
   if(hosting){
-   let accept
+   const gcid=topic.slice(prefix.length+3)
+   if(!gcid||gcid===cid)return
+   if(payload==='__bye__'){
+    const g=guests.get(gcid)
+    if(g){g.remote.close();guests.delete(gcid)}
+    return
+   }
+   let g=guests.get(gcid)
+   if(!g){
+    const remote=listen(accept,s=>relay?.pub(prefix+'/s/'+gcid,s),()=>{relay?.pub(prefix+'/s/'+gcid,'__full__');guests.delete(gcid)})
+    g={remote,lastSeen:Date.now()}
+    guests.set(gcid,g)
+   }
+   g.lastSeen=Date.now()
+   g.remote.input(payload)
+  }else{
+   if(payload==='__full__')return fail('Phòng đã đủ 8 người.')
+   if(payload==='__closed__')return fail('Chủ phòng đã đóng phòng.')
+   clearTimeout(roomTimer);clearInterval(retryJoin)
+   try{ws.onmessage({data:payload})}catch{}
+  }
+ },()=>{
+  if(socket!==ws)return
+  if(hosting){
+   clearTimeout(roomTimer)
    stopRoom=createMatch({on:(k,handler)=>accept=handler},cfg.map)
    const self=listen(accept,s=>queueMicrotask(()=>{if(socket===ws)ws.onmessage({data:s})}),()=>fail('Phòng đã đóng.'))
+   relay.sub(prefix+'/c/#')
+   reaper=setInterval(()=>{
+    const cut=Date.now()-12000
+    for(const [gcid,g] of guests)if(g.lastSeen<cut){g.remote.close();guests.delete(gcid)}
+   },4000)
    connectLocal(self.input)
-   session.on('connection',conn=>{
-    conn.on('open',()=>{
-     const remote=listen(accept,s=>{if(conn.open)conn.send(s)},()=>{conn.send('full');setTimeout(()=>conn.close(),200)})
-     conn.on('data',remote.input);conn.on('close',remote.close);conn.on('error',remote.close)
-    })
-   })
   }else{
-   let conn=session.connect(serverName,{reliable:true,serialization:'json'})
-   conn.on('open',()=>connectLocal(s=>conn.send(s)))
-   conn.on('data',data=>{
+   relay.sub(prefix+'/s/'+cid)
+   let lastJoin=''
+   const sendToHost=s=>{if(s.includes('"type":"join"'))lastJoin=s;relay?.pub(prefix+'/c/'+cid,s)}
+   setTimeout(()=>{
     if(socket!==ws)return
-    if(data==='full')return fail('Phòng đã đủ 8 người.')
-    try{ws.onmessage({data})}catch{fail('Dữ liệu phòng không hợp lệ.')}
-   })
-   conn.on('close',()=>fail('Chủ phòng đã đóng phòng.'))
-   conn.on('error',()=>fail('Kết nối với chủ phòng bị gián đoạn.'))
+    connectLocal(sendToHost)
+    retryJoin=setInterval(()=>{if(socket===ws&&!online&&lastJoin)relay?.pub(prefix+'/c/'+cid,lastJoin)},1800)
+   },180)
   }
- })
+ },()=>fail('Mất kết nối máy chủ phòng trực tuyến. Hãy thử lại.'))
  return ws
 }
 import qr from 'qrcode-generator'
@@ -3170,7 +3256,7 @@ $('qrCam').onchange=$('qrFile').onchange=decodeQRFile
 if(webRoom){
  $('multi').textContent='NHIỀU NGƯỜI　 /　 ONLINE'
  $('network').querySelector('h2').textContent='Phòng trực tuyến'
- $('network').querySelector('p').textContent='Chủ phòng giữ tab mở. Quét QR khi chờ hoặc nhấn Esc / Ⅱ để mời thêm bạn. Kết nối trực tiếp qua WebRTC, có thể không hoạt động trên một số mạng.'
+ $('network').querySelector('p').textContent='Chủ phòng giữ tab mở. Quét QR khi chờ hoặc nhấn Esc / Ⅱ để mời thêm bạn. Kết nối WSS mã hóa xuyên tường lửa Wi-Fi & 4G.'
  $('roomCode').value=new URLSearchParams(location.hash.slice(1)).get('room')||''
  $('roomCode').hidden=$('createRoom').hidden=$('scanQR').hidden=false
 }
