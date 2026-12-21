@@ -843,7 +843,7 @@ if(b.action&&b.actionAge<durations[b.action]){
   const [x,y,z,push]=gesture(b.action,b.actionAge)
   b.rig.rotation.x+=x*.82;b.rig.rotation.y+=y*.82;b.rig.rotation.z+=z*.45
   b.grip.rotation.z=z*.64;b.grip.position.z-=push*.54
-  if(b.action===5&&b.actionAge>.11)b.grip.visible=false
+  if(b.action===5&&b.actionAge>durations[5]*.50)b.grip.visible=false
  }
 }
 if(b.weapon>=0&&!b.climbing&&!(b.pickup>0)&&!(swDrawing&&swPhase<.45)&&!(b.remaining>0)&&b.armL&&b.armR){

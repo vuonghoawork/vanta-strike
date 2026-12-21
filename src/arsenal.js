@@ -3,7 +3,7 @@ import {Vector3,Ray} from 'three'
 export const projectileCount=(slot,skin)=>slot===1&&skin!==0?10:1
 export const isBarret=(slot,load)=>slot===1&&load?.[2]===0
 export const barretDamage=zone=>zone==='head'?300:zone==='torso'?150:32
-export const mags=[30,7,12,1,2,1,1], refill=[1.18,1.6,1.05], durations=[0,.56,.58,.78,.96,.65,.34,.34,.85]
+export const mags=[30,7,12,1,2,1,1], refill=[1.18,1.6,1.05], durations=[0,.56,.58,.78,.96,1.24,.34,.34,.85]
 export const pickupDuration=.42
 export const slotOf=n=>Number.isInteger(n)&&n>=0&&n<5?n:0
 export const heldSlot=n=>Number.isInteger(n)&&n>=-1&&n<5?n:-1
@@ -102,6 +102,18 @@ export function gesture(action,time){
  if(action===6)return [.35*swing,.45*swing,-.38*swing,.58*swing]
  if(action===7)return [.32*swing,-.48*swing,.38*swing,.60*swing]
  if(action===8)return [.38*swing,-.62*swing,.48*swing,.74*swing]
+ if(action===5){
+  if(t<.45){
+   const w=Math.sin(t/.45*Math.PI*.5)
+   return [.58*w,-.24*w,.30*w,-.14*w]
+  }
+  if(t<.68){
+   const u=(t-.45)/.23,whip=1-(1-u)**3
+   return [.58*(1-whip)-.54*whip,-.24*(1-whip)+.12*whip,.30*(1-whip)-.18*whip,-.14*(1-whip)+.28*whip]
+  }
+  const r=(t-.68)/.32,ease=1-(1-r)**2
+  return [-.54*(1-ease),.12*(1-ease),-.18*(1-ease),.28*(1-ease)]
+ }
  return [1.54*sweep+.5*swing,-.28*swing,.36*swing,0]
 }
 

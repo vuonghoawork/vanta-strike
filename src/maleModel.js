@@ -626,10 +626,16 @@ function buildRigInstance(tpl,wrapName){
   play(desired,transition?.055:restart?.07:desired==='Climb'?.08:.14,restart)
   const act=actions[current]
   if(act){
-   if(current==='RifleKneelToProne'||current==='RifleProneToKneel'||current==='PickingUp'||current==='RunAndThrowGrenade'||current==='StandingThrow'){
+   if(current==='StandingThrow'||current==='RunAndThrowGrenade'){
+    // Sample only the active PUBG-paced throw window (skipping Mixamo idle lead-in/tail)
+    const [s,e]=current==='RunAndThrowGrenade'?[1.05,2.25]:[1.15,2.55]
+    const phase=T.MathUtils.clamp(actionAge/durations[5],0,1)
+    act.timeScale=0
+    act.time=Math.min(act.getClip().duration-.001,s+(e-s)*phase)
+   }else if(current==='RifleKneelToProne'||current==='RifleProneToKneel'||current==='PickingUp'){
     // Sample gameplay time directly so a late packet starts mid-gesture.
     const phase=current==='RifleKneelToProne'?prone:current==='RifleProneToKneel'?1-prone:
-     current==='PickingUp'?.56*(1-pickup/pickupDuration):actionAge/durations[5]
+     .56*(1-pickup/pickupDuration)
     act.timeScale=0
     act.time=T.MathUtils.clamp(phase,0,.9999)*act.getClip().duration
    }else if(current==='SwordCombo'||current==='GreatSwordSlash'){

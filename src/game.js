@@ -127,7 +127,7 @@ for(let x of [-14,14]){
 box(wall,ink,x,4,-20.8,1.4,8,1.5)
 box(wall,steel,x,6,-20.8,1.75,3.4,1.72)
 box(wall,cyan,x,6,-19.91,.3,2.9,.09,false)
-for(let j=0;j<5;j++)box(wall,orange,x,3-j*.24,-20,.98,.12,.09,false)
+for(let j=0;j<5;j++)box(wall,orange,x,3-j*.24,-20.035,.98,.12,.03,false)
 }
 for(let x of [-4,4])box(wall,0xff9752,x,.008,-10,.08,.01,12)
 for(let j=-3;j<=3;j++) box(wall,white,j*.43,.01,-4,.21,.01,.75).rotation.y=.47
@@ -1629,7 +1629,7 @@ let easy=false,healTime=0,healFrom=0,healGain=0
 const markGeo=new T.PlaneGeometry(1,1)
 const scorch=texture(128,c=>{
  const g=c.createRadialGradient(64,64,1,64,64,59)
- for(let [u,color] of [[0,'#03030aff'],[.29,'#060615ff'],[.35,'#dad0bcff'],[.43,'#343347df'],[.63,'#080b16ae'],[1,'#08071600']])g.addColorStop(u,color)
+ for(let [u,color] of [[0,'#03030aff'],[.27,'#060615ff'],[.34,'#f0e8d8ff'],[.43,'#4a4c62e8'],[.63,'#080b16ae'],[1,'#08071600']])g.addColorStop(u,color)
  c.fillStyle=g;c.fillRect(0,0,128,128)
  for(let i=0;i<23;i++){
   c.save();c.translate(64,64);c.rotate(rand()*pi*2);c.fillStyle=i%3?'#080819bb':'#ffe2b97a'
@@ -1935,9 +1935,11 @@ function strike(heavy){
  action=weapon===4?5:heavy?4:combo;actionAge=0;cool=durations[action]+(action===5?0:.09)
  const d=V(0,0,-1).applyQuaternion(firingRotation())
  if(action===5){
-  if(lan)transmit('fire')
-  ammo[4]--;sound(2200,490,.18,.28,'triangle')
-  if(!lan)addFrag(++fragSerial,throwFrag(p,d))
+  if(lan){transmit('fire');ammo[4]--;sound(2200,490,.18,.28,'triangle')}
+  else{
+   sound(920,1420,.08,.12,'triangle')
+   pendingPunch={frag:true,action:5,released:false}
+  }
   return
  }
  pendingPunch={blade:true,heavy:heavy||action===3,action,hit:false,fxPlayed:false}
@@ -2222,7 +2224,7 @@ function viewWeapon(){
   let [x,y,z,push]=gesture(action,actionAge)
   hands.rotation.x+=x;hands.rotation.y+=y;hands.rotation.z+=z
   hands.position.x+=y*.22;hands.position.z-=push;hands.position.y+=x*.09
-  if(action===5&&actionAge>.11)guns[4].visible=false
+  if(action===5&&actionAge>durations[5]*.50)guns[4].visible=false
  }
 }
 function updateFocus(dt){
@@ -2936,6 +2938,14 @@ if(action){
     if(!pendingPunch.hit){
      const fDir=V(0,0,-1).applyQuaternion(firingRotation())
      sparks(p.clone().addScaledVector(fDir,1.35),0xff9a24,10)
+    }
+   }
+  }else if(pendingPunch.frag){
+   if(!pendingPunch.released&&t>=.48){
+    pendingPunch.released=true
+    if(ammo[4]>0){
+     ammo[4]--;sound(2200,490,.18,.28,'triangle')
+     addFrag(++fragSerial,throwFrag(p,V(0,0,-1).applyQuaternion(firingRotation())))
     }
    }
   }else if(pendingPunch.punch){
