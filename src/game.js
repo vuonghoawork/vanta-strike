@@ -713,37 +713,41 @@ function makeWorldSlash(parent){
  const m=new T.Mesh(geo,matS);m.position.set(0,.42,-.18);m.visible=false;m.userData.segs=36;parent.add(m)
  return m
 }
-const sweepWindow=[null,[.38,.72],[.34,.70],[.22,.56],[.35,.61]]
+const sweepWindow=[null,[.46,.82],[.40,.78],[.22,.64],[.35,.64]]
 function updateSlashArc(m,w,act,age,isOverlay){
  if(!m)return
  if(w!==3||act<1||act>4||age<=0||age>=durations[act]){m.visible=false;return}
  const t=clamp(age/durations[act],0,1)
- // Exact active cleave window synced with each swing's whip phase
+ // Exact active cleave window synced with each Mixamo swing's blade sweep
  const win=sweepWindow[act]
  if(t<win[0]||t>win[1]){m.visible=false;return}
  const u=(t-win[0])/(win[1]-win[0])
- // Progressive trail reveal: trail appears ONLY where the blade has swept and dissipates behind the tail
+ // Progressive trail reveal: in CylinderGeometry(0.54π..1.46π), seg 0 = +X (RIGHT), seg max = -X (LEFT)
  const segs=m.userData.segs||36
  const head=clamp(1-(1-clamp(u*1.45,0,1))**2.4,0,1)
  const tail=clamp((u-.26)/.74,0,head)
- const rToL=act!==2
- const s0=Math.floor((rToL?1-head:tail)*segs)
- const s1=Math.ceil((rToL?1-tail:head)*segs)
+ // Hit 1 & Hit 4 sweep TOP-RIGHT -> LOW-LEFT (seg 0 -> segs); Hit 2 & Hit 3 sweep LOW-LEFT -> HIGH-RIGHT (segs -> 0)
+ const rToL=act===1||act===4
+ const s0=Math.floor((rToL?tail:1-head)*segs)
+ const s1=Math.ceil((rToL?head:1-tail)*segs)
  if(s1<=s0){m.visible=false;return}
  m.geometry.setDrawRange(s0*6,(s1-s0)*6)
  m.visible=true
- // Hit 3 reuses Right-Click Heavy Finisher's blazing golden-orange crescent VFX!
+ // Pure golden-amber slash VFX across all hits (Hit 3 & 4 wider & brighter)
  const heavyVfx=act>=3
- m.material.color.setHex(heavyVfx?0xffffff:act===1?0xd6eeff:0xffe4b0)
- m.material.opacity=Math.min(1,Math.sin(u*pi)*1.25)*(heavyVfx?1:.76)
+ m.material.color.setHex(0xffffff)
+ m.material.opacity=Math.min(1,Math.sin(u*pi)*1.25)*(heavyVfx?1:.9)
+ // Plane tilt (+Z raises +X right side & lowers -X left side) matched to exact 3D blade sweep of each hit
+ const tiltZ=act===1?.62:act===2?.36:act===3?.76:.68
+ const pitchX=act===1?.16:act===2?-.10:act===3?-.22:.18
  if(isOverlay){
-  m.position.set(0,act===4?.02:heavyVfx?-.02:-.05,-.72)
-  m.rotation.set(act===4?.16:act===1?.14:act===2?-.10:.08,0,act===4?.72:act===1?.58:act===2?-.22:.42)
-  m.scale.set(heavyVfx?1.34:1.08,heavyVfx?1.52:.86,1)
+  m.position.set(0,act===3?.08:act===4?.02:-.02,-.72)
+  m.rotation.set(pitchX,0,tiltZ)
+  m.scale.set(heavyVfx?1.32:1.14,heavyVfx?1.46:1.06,1)
  }else{
-  m.position.set(act===4?.04:0,act===4?.48:.42,act===4?-.24:-.18)
-  m.rotation.set(act===4?.18:act===1?.14:act===2?-.12:.10,act===4?.08:0,act===4?.72:act===1?.58:act===2?-.22:.42)
-  m.scale.setScalar(heavyVfx?1.18:.94)
+  m.position.set(act===4?.04:0,act===3?.68:act===2?.36:.46,act===4?-.24:-.18)
+  m.rotation.set(pitchX,act===4?.08:0,tiltZ)
+  m.scale.setScalar(heavyVfx?1.18:1.02)
  }
 }
 const flash=glow(hands,0xffbe66,0,.01,-.94,.76)
@@ -2958,6 +2962,7 @@ if(action){
   // A queued left click continues directly into the next section of the same clip.
   if(weapon===3&&action<3&&buffer.length)cool=0
   action=0;pendingPunch=null
+  if(thrown&&training&&ammo[4]<=0){ammo[4]=capacity[4];owned[4]=true}
   if(thrown)change(lastGun)
  }
 }

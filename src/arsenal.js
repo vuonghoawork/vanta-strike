@@ -3,7 +3,7 @@ import {Vector3,Ray} from 'three'
 export const projectileCount=(slot,skin)=>slot===1&&skin!==0?10:1
 export const isBarret=(slot,load)=>slot===1&&load?.[2]===0
 export const barretDamage=zone=>zone==='head'?300:zone==='torso'?150:32
-export const mags=[30,7,12,1,2,1,1], refill=[1.18,1.6,1.05], durations=[0,.86,.88,1.02,.96,1.24,.34,.34,.85]
+export const mags=[30,7,12,1,3,1,1], refill=[1.18,1.6,1.05], durations=[0,.86,.88,1.02,.96,1.24,.34,.34,.85]
 export const pickupDuration=.42
 export const slotOf=n=>Number.isInteger(n)&&n>=0&&n<5?n:0
 export const heldSlot=n=>Number.isInteger(n)&&n>=-1&&n<5?n:-1
