@@ -713,7 +713,7 @@ function makeWorldSlash(parent){
  const m=new T.Mesh(geo,matS);m.position.set(0,.42,-.18);m.visible=false;m.userData.segs=36;parent.add(m)
  return m
 }
-const sweepWindow=[null,[.46,.74],[.40,.68],[.22,.49],[.35,.61]]
+const sweepWindow=[null,[.38,.72],[.34,.70],[.22,.56],[.35,.61]]
 function updateSlashArc(m,w,act,age,isOverlay){
  if(!m)return
  if(w!==3||act<1||act>4||age<=0||age>=durations[act]){m.visible=false;return}
@@ -738,11 +738,11 @@ function updateSlashArc(m,w,act,age,isOverlay){
  m.material.opacity=Math.min(1,Math.sin(u*pi)*1.25)*(heavyVfx?1:.76)
  if(isOverlay){
   m.position.set(0,act===4?.02:heavyVfx?-.02:-.05,-.72)
-  m.rotation.set(act===4?.16:act===1?.12:act===2?-.10:.03,0,act===4?.72:act===1?-.12:act===2?.12:0)
+  m.rotation.set(act===4?.16:act===1?.14:act===2?-.10:.08,0,act===4?.72:act===1?.58:act===2?-.22:.42)
   m.scale.set(heavyVfx?1.34:1.08,heavyVfx?1.52:.86,1)
  }else{
   m.position.set(act===4?.04:0,act===4?.48:.42,act===4?-.24:-.18)
-  m.rotation.set(act===4?.18:act===1?.14:act===2?-.12:.04,act===4?.08:0,act===4?.72:0)
+  m.rotation.set(act===4?.18:act===1?.14:act===2?-.12:.10,act===4?.08:0,act===4?.72:act===1?.58:act===2?-.22:.42)
   m.scale.setScalar(heavyVfx?1.18:.94)
  }
 }
@@ -1930,7 +1930,7 @@ function strike(heavy){
   return
  }
  if(weapon===4&&!ammo[4]){change(lastGun);return}
- if(weapon===3&&!heavy){combo=chainTimer>0?combo%3+1:1;chainTimer=1.35}
+ if(weapon===3&&!heavy){combo=chainTimer>0?combo%3+1:1;chainTimer=1.55}
  else combo=chainTimer=0
  action=weapon===4?5:heavy?4:combo;actionAge=0;cool=durations[action]+(action===5?0:.09)
  const d=V(0,0,-1).applyQuaternion(firingRotation())

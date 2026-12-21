@@ -345,7 +345,7 @@ function prepareHands(base,scale){
 
 // Mixamo Sword Combo 3Hit (88 frames) and Great Sword Slash (38 frames).
 // Per-click ranges use the same clock as combat and the remote pose sampler.
-const swordFrames=[null,[0,28],[28,55],[55,88],[0,38]]
+const swordFrames=[null,[0,28],[28,56],[56,88],[0,38]]
 const bladeAngles=[
  null,
  [[0,1.32,-.16],[.36,.82,-1.35],[.60,.08,0],[.79,-.45,1.35],[1,1.32,-.16]],
@@ -796,49 +796,65 @@ function buildRigInstance(tpl,wrapName){
     const mid=(upper+lower)*.5
     const swing=action>=1&&action<=4?action:0
     const t=swing?T.MathUtils.clamp(actionAge/durations[swing],0,1):0
-    bones.rArm.getWorldPosition(right);bones.lArm.getWorldPosition(left)
-    const reachR=armLength(bones.rArm,bones.rFore,bones.rHand,right)
-    const reachL=armLength(bones.lArm,bones.lFore,bones.lHand,left)
-    root.getWorldQuaternion(parentRot)
-    bladeRotation(swing,t,worldRot,bladeEuler).premultiply(parentRot)
-    // Follow the two animated wrists before IK. Blend toward a reachable guard
-    // during windup/recovery so separated or crossed Mixamo hands cannot flip the blade.
-    bones.rHand.getWorldPosition(goal)
-    goal.lerp(bones.lHand.getWorldPosition(axis),.5)
-    center.lerpVectors(left,right,.5)
-    offset.subVectors(goal,center).applyQuaternion(parentRot.invert())
-    parentRot.invert()
-    const weight=swing?T.MathUtils.smoothstep(t,0,.18)*(1-T.MathUtils.smoothstep(t,.78,1)):0
-    offset.x=T.MathUtils.lerp(.105,T.MathUtils.clamp(offset.x,-.32,.32),weight)
-    offset.y=T.MathUtils.lerp(-.218+.08*slide+.22*prone,T.MathUtils.clamp(offset.y,-.32,.30),weight)
-    offset.z=T.MathUtils.lerp(-.399,T.MathUtils.clamp(offset.z-.155,-.55,-.28),weight)
-    center.add(offset.applyQuaternion(parentRot))
-    clearBarrel(0,-hiltY,-1.05,prone>.5)
-    _rTarget.set(.032,.083,upper-mid).applyQuaternion(worldRot)
-    _lTarget.set(-.032,.083,lower-mid).applyQuaternion(worldRot)
-    const minSwordHandY=floorWorldY>-1e5?floorWorldY+.095:-Infinity
-    for(let i=0;i<12;i++){
+    if(swing>=1&&swing<=3&&current==='SwordCombo'){
+     // Preserve 100% of Mixamo SwordCombo (3-hit spin & rising overhead slash) without front-box IK clamping.
+     bones.rHand.getWorldQuaternion(worldRot).multiply(parentRot.copy(swordRight).invert())
+     bones.rHand.getWorldPosition(center)
+     grip.position.copy(center).add(axis.set(-.032,-.083-hiltY,-upper).applyQuaternion(worldRot))
+     grip.parent.worldToLocal(grip.position)
+     grip.parent.getWorldQuaternion(parentRot)
+     grip.quaternion.copy(parentRot).invert().multiply(worldRot)
+     // Keep left hand seated on the lower hilt while preserving full Mixamo arm/torso spin
+     bones.lArm.getWorldPosition(left)
+     _lTarget.copy(center).add(axis.set(-.064,0,lower-upper).applyQuaternion(worldRot))
+     bones.lFore.getWorldPosition(_lPole)
+     solveBoneIK(bones.lArm,bones.lFore,bones.lHand,_lTarget,_lPole,minElbowY)
+     seat(bones.lHand,swordLeft)
+    }else{
+     bones.rArm.getWorldPosition(right);bones.lArm.getWorldPosition(left)
+     const reachR=armLength(bones.rArm,bones.rFore,bones.rHand,right)
+     const reachL=armLength(bones.lArm,bones.lFore,bones.lHand,left)
+     root.getWorldQuaternion(parentRot)
+     bladeRotation(swing,t,worldRot,bladeEuler).premultiply(parentRot)
+     // Follow the two animated wrists before IK. Blend toward a reachable guard
+     // during windup/recovery so separated or crossed Mixamo hands cannot flip the blade.
+     bones.rHand.getWorldPosition(goal)
+     goal.lerp(bones.lHand.getWorldPosition(axis),.5)
+     center.lerpVectors(left,right,.5)
+     offset.subVectors(goal,center).applyQuaternion(parentRot.invert())
+     parentRot.invert()
+     const weight=swing?T.MathUtils.smoothstep(t,0,.18)*(1-T.MathUtils.smoothstep(t,.78,1)):0
+     offset.x=T.MathUtils.lerp(.105,T.MathUtils.clamp(offset.x,-.32,.32),weight)
+     offset.y=T.MathUtils.lerp(-.218+.08*slide+.22*prone,T.MathUtils.clamp(offset.y,-.32,.30),weight)
+     offset.z=T.MathUtils.lerp(-.399,T.MathUtils.clamp(offset.z-.155,-.55,-.28),weight)
+     center.add(offset.applyQuaternion(parentRot))
+     clearBarrel(0,-hiltY,-1.05,prone>.5)
+     _rTarget.set(.032,.083,upper-mid).applyQuaternion(worldRot)
+     _lTarget.set(-.032,.083,lower-mid).applyQuaternion(worldRot)
+     const minSwordHandY=floorWorldY>-1e5?floorWorldY+.095:-Infinity
+     for(let i=0;i<12;i++){
+      if(minSwordHandY>-1e5){
+       const lowHandY=Math.min(center.y+_rTarget.y,center.y+_lTarget.y)
+       if(lowHandY<minSwordHandY)center.y+=minSwordHandY-lowHandY
+      }
+      limitReach(right,_rTarget,reachR)
+      limitReach(left,_lTarget,reachL)
+     }
      if(minSwordHandY>-1e5){
       const lowHandY=Math.min(center.y+_rTarget.y,center.y+_lTarget.y)
       if(lowHandY<minSwordHandY)center.y+=minSwordHandY-lowHandY
      }
-     limitReach(right,_rTarget,reachR)
-     limitReach(left,_lTarget,reachL)
+     grip.position.copy(center).sub(axis.set(0,hiltY,mid).applyQuaternion(worldRot))
+     grip.parent.worldToLocal(grip.position)
+     _rTarget.add(center);_lTarget.add(center)
+     _rPole.set(.31+.25*prone,-.42+.46*prone,.12).applyQuaternion(parentRot).add(right)
+     _lPole.set(-.31-.25*prone,-.42+.46*prone,.12).applyQuaternion(parentRot).add(left)
+     grip.parent.getWorldQuaternion(parentRot)
+     grip.quaternion.copy(parentRot).invert().multiply(worldRot)
+     solveBoneIK(bones.rArm,bones.rFore,bones.rHand,_rTarget,_rPole,minElbowY)
+     solveBoneIK(bones.lArm,bones.lFore,bones.lHand,_lTarget,_lPole,minElbowY)
+     seat(bones.rHand,swordRight);seat(bones.lHand,swordLeft)
     }
-    if(minSwordHandY>-1e5){
-     const lowHandY=Math.min(center.y+_rTarget.y,center.y+_lTarget.y)
-     if(lowHandY<minSwordHandY)center.y+=minSwordHandY-lowHandY
-    }
-    grip.position.copy(center).sub(axis.set(0,hiltY,mid).applyQuaternion(worldRot))
-    grip.parent.worldToLocal(grip.position)
-    _rTarget.add(center);_lTarget.add(center)
-    _rPole.set(.31+.25*prone,-.42+.46*prone,.12).applyQuaternion(parentRot).add(right)
-    _lPole.set(-.31-.25*prone,-.42+.46*prone,.12).applyQuaternion(parentRot).add(left)
-    grip.parent.getWorldQuaternion(parentRot)
-    grip.quaternion.copy(parentRot).invert().multiply(worldRot)
-    solveBoneIK(bones.rArm,bones.rFore,bones.rHand,_rTarget,_rPole,minElbowY)
-    solveBoneIK(bones.lArm,bones.lFore,bones.lHand,_lTarget,_lPole,minElbowY)
-    seat(bones.rHand,swordRight);seat(bones.lHand,swordLeft)
    }else if(weapon===4&&bones.rHand){
     // A grenade stays in the closed right palm until release.
     bones.rArm.getWorldPosition(right)
