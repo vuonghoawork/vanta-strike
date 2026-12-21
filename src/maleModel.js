@@ -353,6 +353,7 @@ function buildRigInstance(tpl,wrapName){
   lToe:model.getObjectByName('mixamorigLeftToe_End')||model.getObjectByName('mixamorigLeftFoot'),
   rToe:model.getObjectByName('mixamorigRightToe_End')||model.getObjectByName('mixamorigRightFoot')
  }
+ const rHandRest=bones.rHand?.quaternion.clone(),lHandRest=bones.lHand?.quaternion.clone()
  const mixer=new T.AnimationMixer(model)
  const actions={}
  for(const [name,clip] of Object.entries(tpl.clips)){
@@ -546,6 +547,10 @@ function buildRigInstance(tpl,wrapName){
    grip.parent.worldToLocal(grip.position)
    grip.parent.getWorldQuaternion(parentRot)
    grip.quaternion.copy(parentRot).invert().multiply(worldRot)
+  }
+  if(disableIK||weapon<0||weapon>3){
+   if(bones.rHand&&rHandRest)bones.rHand.quaternion.copy(rHandRest)
+   if(bones.lHand&&lHandRest)bones.lHand.quaternion.copy(lHandRest)
   }
   if(disableIK||weapon<0||weapon>=3)held=-1
   if(grip&&root&&weapon>=0&&!disableIK){
