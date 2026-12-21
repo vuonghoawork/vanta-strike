@@ -35,14 +35,14 @@
 #choices{position:absolute;left:50%;transform:translateX(-50%);bottom:10vh;display:flex;gap:12px}
 #pad #choices button{position:static;width:94px;border-radius:8px}
 #rotate{display:none}
-@media(orientation:portrait){.mobile #rotate{display:grid;place-items:center;position:absolute;inset:0;background:#080e20f5;text-align:center;color:#71fff1}.mobile #panel{background:#080c1de0}.mobile #pad [data-act=pause]{z-index:2}.mobile #rack,.mobile #loot{display:none!important}}
-@media(max-height:450px){.mobile #home p[style],.mobile #home #record{display:none}.mobile #home h1 br{display:none}.mobile #home h1{font-size:38px}.mobile #panel button{padding:8px 10px}.mobile #panel main{padding-block:0}}
+@media(orientation:portrait){.mobile #rotate{display:grid;place-items:center;position:absolute;inset:0;background:#080e20f5;text-align:center;color:#71fff1}.mobile #panel{background:#080c1de0}.mobile #pad [data-act=pause]{z-index:2}.mobile #rack,.mobile #loot,.mobile #fragBtn{display:none!important}}
+@media(max-height:450px){.mobile #home #record{display:none}.mobile #home h1 br{display:none}.mobile #home h1{font-size:38px}.mobile #panel button{padding:8px 10px}.mobile #panel main{padding-block:0}}
 </style>
 <div id="pad" hidden>
 <div id="base" data-act="move"><div id="stick"></div></div>
 <button data-act="fire" id="leftFire" aria-label="Bắn trái">BẮN</button><button data-act="fire" id="rightFire" aria-label="Bắn phải">BẮN</button><button id="ads" data-act="ads">NGẮM</button>
 <button data-act="reload">NẠP</button><button data-act="swap">ĐỔI</button><button data-act="drop" id="dropBtn" aria-label="Vứt vũ khí">VỨT</button>
-<button data-act="jump">NHẢY</button><button data-act="dash">TRƯỢT</button><button data-act="autorun" id="autoRun" aria-label="Tự chạy">CHẠY</button>
+<button data-act="jump">NHẢY</button><button data-act="dash">TRƯỢT</button><button data-act="autorun" id="autoRun" aria-label="Tự chạy">CHẠY</button><button data-act="freebody" id="freeBody" aria-label="Khóa hướng thân">KHÓA</button>
 <button data-act="crouch" id="crouch">NGỒI</button><button data-act="prone" id="prone">NẰM</button><button data-act="pause">Ⅱ</button><button id="rank" data-act="rank">ĐIỂM</button>
 <div id="choices" hidden><button data-act="Q">TỐC ĐỘ</button><button data-act="E">HỒI MÁU</button></div>
 <div class="hudBox" id="hudMapBox" data-act="hudMap">BẢN ĐỒ NHỎ</div>
@@ -52,9 +52,9 @@
 <div id="rotate">Xoay ngang điện thoại để chơi</div></div>
 <div id="panel"><aside id="invite" hidden><small>QUÉT ĐỂ VÀO PHÒNG</small><img alt="QR phòng LAN"><select aria-label="Địa chỉ LAN"></select></aside><main><small id="mapTag">/// &nbsp; ĐỈNH THÁP 07 &nbsp; • &nbsp; SINH TỒN</small>
 <section id="home"><h1 id="title">VANTA<br><em>STRIKE</em></h1>
-<p id="desc"></p><button id="go"></button><button id="newGame" hidden>CHƠI MỚI</button><button id="homeBtn" hidden>←　MÀN HÌNH CHÍNH</button><button id="train">HUẤN LUYỆN　 /　 60 GIÂY</button><button id="multi">NHIỀU NGƯỜI　 /　 LAN</button><section id="shareRoom" hidden><small id="shareCode"></small><input id="sharedURL" readonly><button id="copyLink">SAO CHÉP LINK</button></section><button id="leave" hidden>RỜI PHÒNG</button><div class="row"><button id="cfg">CÀI ĐẶT</button><button id="inspect">TRANG BỊ</button><button id="guideBtn">HƯỚNG DẪN</button><button id="full">TOÀN MÀN HÌNH</button></div>
+<p id="desc"></p><button id="go"></button><button id="newGame" hidden>CHƠI MỚI</button><button id="homeBtn" hidden>←　MÀN HÌNH CHÍNH</button><button id="train">HUẤN LUYỆN　 /　 2 PHÚT</button><button id="multi">NHIỀU NGƯỜI　 /　 LAN</button><section id="shareRoom" hidden><small id="shareCode"></small><input id="sharedURL" readonly><button id="copyLink">SAO CHÉP LINK</button></section><button id="leave" hidden>RỜI PHÒNG</button><div class="row"><button id="cfg">CÀI ĐẶT</button><button id="inspect">TRANG BỊ</button><button id="guideBtn">HƯỚNG DẪN</button><button id="full">TOÀN MÀN HÌNH</button></div>
 <small id="record"></small></section>
-<section id="network" hidden><h2>Đối kháng LAN</h2><small>2–8 NGƯỜI　 /　 CÁ NHÂN</small><p>Ai hạ 10 đối thủ trước sẽ thắng. Hồi sinh sau 3 giây. Giữ Tab để xem bảng điểm. Esc mở menu, trận đấu vẫn tiếp tục.</p><p id="address"></p><input id="nickname" maxlength="14" placeholder="Tên trong trận" autocomplete="off"><button id="createRoom" hidden>TẠO PHÒNG</button><input id="roomCode" hidden placeholder="Mã phòng 7 ký tự" maxlength="7" autocomplete="off"><button id="scanQR">QUÉT MÃ QR</button><button id="join">VÀO PHÒNG →</button><button id="lanKit">TRANG BỊ</button><button id="cancel">QUAY LẠI</button></section><section id="settings" hidden><h2>Cài đặt</h2>
+<section id="network" hidden><h2>Đối kháng LAN</h2><small>2–8 NGƯỜI　 /　 CÁ NHÂN</small><p>Ai hạ 10 đối thủ trước sẽ thắng. Hồi sinh sau 3 giây. Giữ Tab để xem bảng điểm. Esc mở menu, trận đấu vẫn tiếp tục.</p><p id="address"></p><input id="nickname" maxlength="14" placeholder="Tên trong trận" autocomplete="off"><button id="createRoom" hidden>TẠO PHÒNG</button><input id="roomCode" hidden placeholder="Mã phòng 7 ký tự" maxlength="7" autocomplete="off"><button id="scanQR" hidden>QUÉT MÃ QR</button><button id="join">VÀO PHÒNG →</button><button id="lanKit">TRANG BỊ</button><button id="cancel">QUAY LẠI</button></section><section id="settings" hidden><h2>Cài đặt</h2>
 <label>Bản đồ<select id="map"><option>Đỉnh tháp 07 (Hoàng hôn)</option><option>Trạm quang năng 12 (Ban ngày)</option></select></label>
 <label>Độ khó<select id="level"><option>Tân binh</option><option>Thử sức</option><option>Tiêu chuẩn</option><option>Khốc liệt</option><option>Ác mộng</option><option>Địa ngục</option></select></label>
 <label>Độ nhạy chuột<input id="sens" type="range" min="15" max="220"></label>
@@ -93,14 +93,15 @@
 }
 @media(orientation:portrait){
 #outfit{top:auto;bottom:13%;width:96%;left:2%;text-align:center}
-#variants{display:flex;gap:4px}
+#variants{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
+#variants button{flex:1 1 30%;min-width:92px}
 #outfit button{text-align:center}
 #caption{top:3%;font-size:16px}
 #studio #saveKit{top:8%}#studio #exitStudio{top:2%}
 }
 </style>
 <div id="outfit"><div id="variants"></div><button id="primary"></button><small id="kitInfo"></small></div>
-<nav><button>NHÂN VẬT</button><button>CHỚP</button><button>BÚA</button><button>SÚNG LỤC</button><button>DAO</button><button>LỰU ĐẠN</button></nav></div>
+<nav><button>NHÂN VẬT</button><button>SÚNG TRƯỜNG</button><button>SHOTGUN</button><button data-kit="7">SNIPER</button><button>SÚNG LỤC</button><button>DAO</button><button>LỰU ĐẠN</button><button>GIÀY</button></nav></div>
 <style>
 #newGame,#homeBtn{width:100%;margin-bottom:1vh;color:#fff;border-color:#809abe;background:#172236df}
 #newGame:hover,#homeBtn:hover{background:#334968}
@@ -116,7 +117,7 @@
 #lessons h2{margin:0 0 14px}
 #lessons button{display:block;width:100%;font-size:15px;color:var(--ice);margin-top:9px;letter-spacing:.04em}
 #lessons span{display:block;font-size:13px;letter-spacing:0;line-height:1.5;color:#cddbeb;font-weight:400;margin-top:5px}
-#pad.tracking #base,#pad.tracking button:is([data-act="jump"],[data-act="dash"],[data-act="autorun"],[data-act="swap"],[data-act="reload"],[data-act="drop"]){display:none}
+#pad.tracking #base,#pad.tracking button:is([data-act="jump"],[data-act="dash"],[data-act="autorun"],[data-act="freebody"],[data-act="swap"],[data-act="reload"],[data-act="drop"]){display:none}
 #guide{color:white;width:min(560px,94vw);max-height:86vh;overflow:auto;background:#0d152b;border:1px solid #41dcda;padding:clamp(16px,3vh,28px)}
 #guide::backdrop{background:#020617cf;backdrop-filter:blur(5px)}
 #guide h2{margin:0 0 10px}
@@ -129,10 +130,10 @@
 <h2>Hướng dẫn chơi</h2>
 <h3>Điều khiển trên máy tính (PC)</h3>
 <ul>
-<li><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> Di chuyển • <kbd>Ctrl trái</kbd> Trượt • Giữ <kbd>Shift trái</kbd> Ngồi • <kbd>Z</kbd> Nằm</li>
+<li><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> Di chuyển • <kbd>Shift trái</kbd> Trượt • <kbd>C</kbd> Ngồi (giữ nguyên) / Giữ <kbd>Ctrl trái</kbd> Ngồi • <kbd>Z</kbd> Nằm</li>
 <li><kbd>Space</kbd> Nhảy (nhấn lần hai khi đang nhảy sát mép thùng để 2 tay bám leo lên)</li>
-<li><kbd>Chuột trái</kbd> Bắn / Chém / Ném • <kbd>Chuột phải</kbd> Ngắm / Đâm mạnh</li>
-<li><kbd>R</kbd> Nạp đạn (tự động nạp khi hết băng) • <kbd>1</kbd>–<kbd>5</kbd> Đổi vũ khí</li>
+<li><kbd>Chuột trái</kbd> Bắn / Chém / Đấm (phải–trái, 5 phát hạ) • <kbd>Chuột phải</kbd> Ngắm / Đâm mạnh / Đấm phải mạnh (2.5x)</li>
+<li><kbd>R</kbd> Tự động chạy liên tục • <kbd>Y</kbd> Khóa hướng thân (không xoay người theo camera khi bắn/tấn công) • <kbd>E</kbd> Nạp đạn (tự nạp khi hết băng) • <kbd>1</kbd>–<kbd>3</kbd> Súng • <kbd>4</kbd> Kiếm / Nắm đấm • <kbd>5</kbd> Lựu đạn</li>
 <li><kbd>F</kbd> Nhặt vũ khí khi tới gần • <kbd>G</kbd> Vứt vũ khí đang cầm ra mặt đất</li>
 <li><kbd>Tab</kbd> Xem bảng điểm • <kbd>T</kbd> Toàn màn hình • <kbd>Esc</kbd> Tạm dừng</li>
 </ul>
@@ -145,7 +146,7 @@
 </ul>
 <h3>Luật chơi & Trang bị</h3>
 <ul>
-<li>Khởi đầu trận đấu chỉ có <b>Súng lục</b>, <b>Dao</b> và <b>Lựu đạn</b>. Súng trường và Shotgun nằm phát sáng nhẹ trên mặt đất.</li>
+<li>Khởi đầu trận đấu chỉ có <b>Súng lục</b> và <b>Nắm đấm</b>. Súng trường, Shotgun, Dao và Lựu đạn nằm phát sáng nhẹ trên mặt đất.</li>
 <li><b>Đấu đơn:</b> Giữ đỉnh tháp qua 5 đợt drone. <b>Đấu mạng (LAN / Online):</b> Ai hạ 10 đối thủ trước sẽ thắng.</li>
 </ul>
 <button id="guideClose">←　ĐÓNG HƯỚNG DẪN</button>
@@ -159,7 +160,7 @@
 <input id="qrFile" type="file" accept="image/*" hidden>
 </dialog>
 <dialog id="lessons"><h2>Huấn luyện</h2>
-<button id="classic">01　BẮN BIA　 /　 60 GIÂY<span>Bia tĩnh, bia di động và thay đổi cự ly.</span></button>
+<button id="classic">01　BẮN BIA　 /　 2 PHÚT<span>Bia tĩnh, bia di động và thay đổi cự ly.</span></button>
 <button id="tracking">02　BÁM ĐƯỜNG CONG<span>Mục tiêu di chuyển liên tục. Bám theo lõi trắng và bắn bù các điểm cam khi mục tiêu quay lại. Phủ xanh cả 3 đường để hoàn thành.</span></button>
 <button id="lessonBack">←　QUAY LẠI</button></dialog>
 <style>
@@ -175,14 +176,17 @@
 #qrCamBtn{background:var(--ice);color:#081322;border-color:var(--ice)}
 #qrFileBtn{color:var(--ice);border-color:#71fff188}
 #roomCode{text-transform:uppercase}#sharedURL{user-select:text}#network p{margin:8px 0}#shareRoom{margin:8px 0}
-#soloPick{width:min(440px,94vw);background:#0d1427;color:white;border:1px solid #65eee5;padding:22px}
-#soloPick::backdrop{background:#050c21cb;backdrop-filter:blur(6px)}
-#soloPick button{display:block;width:100%;margin-top:10px;font-size:15px;color:var(--ice)}
-#soloPick span{display:block;font-size:13px;font-weight:400;letter-spacing:0;line-height:1.4;color:#c5cfeb;margin-top:6px}#soloPick #hard{color:#ffa26e}
+#soloPick,#enemyPick{width:min(440px,94vw);background:#0d1427;color:white;border:1px solid #65eee5;padding:22px}
+#soloPick::backdrop,#enemyPick::backdrop{background:#050c21cb;backdrop-filter:blur(6px)}
+#soloPick button,#enemyPick button{display:block;width:100%;margin-top:10px;font-size:15px;color:var(--ice)}
+#soloPick span,#enemyPick span{display:block;font-size:13px;font-weight:400;letter-spacing:0;line-height:1.4;color:#c5cfeb;margin-top:6px}#soloPick #hard,#enemyPick #enemyBot{color:#ffa26e}
 </style><dialog id="soloPick"><small>ĐẤU ĐƠN　 /　 CHỌN KIỂU BẮN</small>
-<button id="easy">DỄ　 •　 TOÀN THÂN<span>Bắn trúng bất kỳ phần nào của drone. Mỗi viên ghém trúng đích đều được tính.</span></button>
-<button id="hard">KHÓ　 •　 LÕI TRẮNG<span>Chỉ đạn trúng lõi trắng mới gây sát thương. Cần 3 viên trúng để hạ drone.</span></button>
-<button id="soloBack">← QUAY LẠI</button></dialog><dialog id="replace"><h2>Bắt đầu trận mới?</h2><p>Trận mới sẽ thay thế bản lưu đấu máy hiện tại. Kỷ lục và trang bị vẫn được giữ.</p><div class="row"><button id="keep" autofocus>QUAY LẠI</button><button id="accept">CHƠI MỚI</button></div></dialog>
+<button id="easy">DỄ　 •　 TOÀN THÂN<span>Bắn trúng bất kỳ phần nào của mục tiêu. Mỗi viên trúng đích đều gây sát thương.</span></button>
+<button id="hard">KHÓ　 •　 ĐẦU / LÕI TRẮNG<span>Chỉ bắn trúng đầu (Bot) hoặc lõi trắng (Drone) mới gây sát thương.</span></button>
+<button id="soloBack">← QUAY LẠI</button></dialog><dialog id="enemyPick"><small>ĐẤU ĐƠN　 /　 CHỌN LOẠI KẺ ĐỊCH</small>
+<button id="enemyDrone">DRONE CHIẾN ĐẤU　 •　 BAY TRÊN KHÔNG<span>Đội hình drone bay tự động có lõi năng lượng trắng và Drone chỉ huy ở đợt 5.</span></button>
+<button id="enemyBot">BOT CHIẾN BINH　 •　 GIÁP SENTINEL<span>Chiến binh mặc ngẫu nhiên 3 bộ giáp Sentinel (Vệ binh 07, Bóng đêm, Bão cát); đợt 5 xuất hiện Trùm cuối khổng lồ.</span></button>
+<button id="enemyBack">← QUAY LẠI</button></dialog><dialog id="replace"><h2>Bắt đầu trận mới?</h2><p>Trận mới sẽ thay thế bản lưu đấu máy hiện tại. Kỷ lục và trang bị vẫn được giữ.</p><div class="row"><button id="keep" autofocus>QUAY LẠI</button><button id="accept">CHƠI MỚI</button></div></dialog>
 <style>
 #roomQR{position:fixed;right:5vw;top:50%;transform:translateY(-50%);background:#091322f5;padding:16px;text-align:center;border:1px solid #71fff170;border-radius:15px;pointer-events:none;box-shadow:0 12px 42px #0005;font-size:14px}
 #roomQR img{display:block;width:min(32vw,46vh,252px);aspect-ratio:1;margin:10px auto;border-radius:6px;image-rendering:pixelated}
@@ -221,15 +225,15 @@
 #pad.editing .hudBox{display:grid}
 body:not(.mobile) #pad.editing [data-act]:not(.hudBox){display:none!important}
 body.mobile #pad.editing .hudBox:not(#hudRackBox){display:none!important}
-body:has(#pad.editing) :is(#roomQR,#invite,#screenBtn,#loot){display:none!important}
+body:has(#pad.editing) :is(#roomQR,#invite,#screenBtn,#loot,#fragBtn){display:none!important}
 #hudMapBox{left:14px;top:14px;width:180px;height:180px}
-#hudKillsBox{right:390px;top:14px;width:106px;height:42px}
+#hudKillsBox{right:340px;top:14px;width:106px;height:42px}
 #hudVitalsBox{left:calc(50% - 170px);bottom:20px;width:340px;height:68px}
-#hudRackBox{right:64px;top:14px;width:270px;height:142px}
+#hudRackBox{right:16px;top:14px;width:270px;height:142px}
 #pad #crouch{right:calc(var(--edge) + 1.43 * var(--unit));bottom:var(--bottom)}
 #pad #prone{right:calc(var(--edge) + 2.93 * var(--unit));bottom:calc(var(--bottom) + 1.32 * var(--unit))}
 #pad [data-act=fire]:not(#leftFire){bottom:calc(var(--bottom) + 1.16 * var(--unit))}
-#pad .cooling{filter:brightness(.65)}
+#pad .cooling{filter:brightness(.58);opacity:.68}
 #pad.tracking :is(#prone,#crouch){display:none}
 #pad #choices:not([hidden]){display:contents}
 #pad #choices button{position:absolute;bottom:3vh;left:calc(50% - 100px);height:42px}
@@ -249,6 +253,12 @@ body:has(#pad.editing) :is(#roomQR,#invite,#screenBtn,#loot){display:none!import
 #layoutBar select{flex:1;min-width:0;text-align:left}
 #layoutBar #applyLayout{background:var(--ice);color:#061023;min-width:66px}
 #layoutBar #layoutHelp{color:#b0c4d7;font-size:11px;text-align:center}
+.mobile #layoutBar{width:min(82vw,390px);padding:5px 7px;gap:4px;border-radius:9px;font-size:10px}
+.mobile #layoutBar>div{gap:4px}
+.mobile #layoutBar :is(select,button){padding:3px 6px;min-height:24px;font-size:10px;border-radius:5px}
+.mobile #layoutBar #applyLayout{min-width:46px}
+.mobile #layoutBar input{height:17px}
+.mobile #layoutBar #layoutHelp{font-size:9px;line-height:1.15}
 @media(orientation:portrait){#layoutBar{display:none}#pad.editing #rotate{z-index:10}}
 </style>
 <section id="layoutBar" hidden>
@@ -259,6 +269,7 @@ body:has(#pad.editing) :is(#roomQR,#invite,#screenBtn,#loot){display:none!import
 
 <style>
 #screenBtn{position:fixed;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));width:42px;height:42px;padding:9px;z-index:12;display:grid;place-items:center;background:#091327c9;border:1px solid #bbffff69;color:#cbfff8;border-radius:12px;touch-action:manipulation}
+body:not(.mobile) #screenBtn{top:auto;bottom:14px;right:14px}
 #screenBtn:hover{background:#104457}
 #screenBtn svg{pointer-events:none;width:100%;height:100%}
 body:has(#studio:not([hidden])) #screenBtn{display:none}
@@ -272,8 +283,9 @@ body:has(#studio:not([hidden])) #screenBtn{display:none}
 #pad #base:after{content:"";position:absolute;inset:6%;border:3px dashed #fff6;clip-path:polygon(43% 0,57% 0,57% 43%,100% 43%,100% 57%,57% 57%,57% 100%,43% 100%,43% 57%,0 57%,0 43%,43% 43%);border-radius:50%;pointer-events:none}
 #pad #stick{width:39%;height:39%;background:#edf5ffe0;box-shadow:0 2px 6px #0005;border:1px solid white}
 #pad button[data-act=fire]:not(#leftFire){width:calc(var(--unit)*1.62);height:calc(var(--unit)*1.62);right:calc(18vw - var(--unit)*.81);bottom:calc(25vh - var(--unit)*.81);background:radial-gradient(circle,#1118276b 55%,#170e14a8 57%);border:2px solid #ffd483;box-shadow:inset 0 0 0 3px #351d10a6,0 0 0 2px #ffaa325e}
-#pad #leftFire,#pad [data-act=autorun]{width:var(--unit);height:var(--unit);top:calc(43vh - var(--unit)*.5);bottom:auto;left:calc(24vw - var(--unit)*.5)}
+#pad #leftFire,#pad [data-act=autorun],#pad [data-act=freebody]{width:var(--unit);height:var(--unit);top:calc(43vh - var(--unit)*.5);bottom:auto;left:calc(24vw - var(--unit)*.5)}
 #pad [data-act=autorun]{left:calc(24vw - var(--unit)*1.63)}
+#pad [data-act=freebody]{top:calc(43vh - var(--unit)*1.63);left:calc(24vw - var(--unit)*1.63)}
 #pad [data-act=dash]{width:var(--unit);height:var(--unit);top:auto;left:auto;right:calc(29vw - var(--unit)*.5);bottom:max(2vh,env(safe-area-inset-bottom))}
 #pad #ads{right:var(--safeR);bottom:calc(46vh - var(--unit)*.5)}
 #pad [data-act=jump]{right:var(--safeR);bottom:calc(30vh - var(--unit)*.5)}
@@ -289,7 +301,7 @@ body:has(#studio:not([hidden])) #screenBtn{display:none}
 #pad button[data-act].pressed:not(#choices button),#pad button[data-act].active:not(#choices button){background:#83fff2de;color:#102234;border-color:white;box-shadow:0 0 18px #67fff390}
 #pad button[data-act=fire].pressed:not(#leftFire),#pad #leftFire.pressed{background:#ffb83bd6;color:white;box-shadow:0 0 20px #ffc233b0}
 #pad.editing:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,transparent calc(50% - .5px),#ff735b9e 50%,transparent calc(50% + .5px)),linear-gradient(transparent calc(50% - .5px),#ff735b9e 50%,transparent calc(50% + .5px))}
-#rack{position:fixed;right:max(1vw,env(safe-area-inset-right));top:calc(max(1.7vh,env(safe-area-inset-top)) + max(48px,12.6vh));width:clamp(156px,22vw,318px);display:grid;grid-template-columns:repeat(4,1fr);gap:3px;z-index:5;color:#fff;pointer-events:none;font:700 clamp(11px,2.8vh,18px) "Segoe UI",Arial}
+#rack{position:fixed;right:max(1vw,env(safe-area-inset-right));top:calc(max(1.7vh,env(safe-area-inset-top)) + max(48px,12.6vh));width:clamp(156px,22vw,318px);display:grid;grid-template-columns:repeat(3,1fr);gap:3px;z-index:5;color:#fff;pointer-events:none;font:700 clamp(11px,2.8vh,18px) "Segoe UI",Arial}
 .mobile #rack{pointer-events:auto;touch-action:none}
 #rack button{position:relative;display:flex;align-items:center;justify-content:center;background:linear-gradient(125deg,#07152bd9,#13273ead);padding:0;border:1px solid #c5eeff5c;border-radius:3px;height:clamp(36px,10.7vh,78px);font:inherit;letter-spacing:0;overflow:hidden;touch-action:none}
 #rack button:active{background:#238c87}
@@ -303,10 +315,10 @@ body:has(#studio:not([hidden])) #screenBtn{display:none}
 #rack small{display:block;font-size:.88em;letter-spacing:.06em;white-space:nowrap}
 #rack .count{padding:0 0 4px 10%}
 #rack i{position:absolute;bottom:0;left:0;height:3px;width:100%;transform-origin:left;background:#70fff1}
-#rack .empty{opacity:.5}
+#rack .empty{opacity:.42}
+#rack .picked{border-color:#ffd466;box-shadow:inset 0 0 0 1px #ffd46688,0 0 10px #ffb83344}
 #rack button:disabled{cursor:default}
-body:not(.mobile) #rack{top:14px;right:64px;width:clamp(220px,21vw,306px);gap:4px;font:700 clamp(12px,1.55vh,16px) "Segoe UI",Arial}
-body:not(.mobile):has(#screenBtn[hidden]) #rack{right:16px}
+body:not(.mobile) #rack{top:14px;right:16px;width:clamp(220px,21vw,306px);gap:4px;font:700 clamp(12px,1.55vh,16px) "Segoe UI",Arial}
 body:not(.mobile) #rack button{height:clamp(44px,6.2vh,58px);border-radius:4px;box-shadow:0 4px 14px #02081566}
 body:not(.mobile) #rack button:first-child{height:clamp(68px,9.2vh,88px);padding-top:2px}
 body:not(.mobile) #rack button:first-child em{left:auto;right:7%;top:8%;font-size:.72em;letter-spacing:.06em;color:#ffd88a}
@@ -315,8 +327,7 @@ body:not(.mobile) #rack button:first-child em{left:auto;right:7%;top:8%;font-siz
 <section id="rack" hidden aria-label="Vũ khí"></section>
 <style>
 #loot{position:fixed;right:max(1vw,env(safe-area-inset-right));top:calc(max(1.7vh,env(safe-area-inset-top)) + max(136px,25vh));width:clamp(156px,22vw,318px);display:grid;grid-template-columns:repeat(4,1fr);gap:3px;z-index:6;pointer-events:auto;touch-action:none}
-body:not(.mobile) #loot{right:64px;width:clamp(220px,21vw,306px);gap:4px}
-body:not(.mobile):has(#screenBtn[hidden]) #loot{right:16px}
+body:not(.mobile) #loot{right:16px;width:clamp(220px,21vw,306px);gap:4px}
 #loot button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(145deg,#08172ce6,#132c46d4);border:1px solid #71fff188;border-radius:4px;height:clamp(46px,9vh,68px);padding:2px;color:#fff;font:700 10px "Segoe UI",Arial;letter-spacing:.03em;overflow:hidden;touch-action:none;box-shadow:0 3px 10px #02081577}
 #loot button:first-child{border-color:#98fff6;box-shadow:0 0 12px #58fff144}
 #loot button:active,#loot button:hover{background:#184a5fe8}
@@ -324,8 +335,21 @@ body:not(.mobile):has(#screenBtn[hidden]) #loot{right:16px}
 #loot button span{font-size:10px;line-height:1.1;white-space:nowrap;color:#d6f7ff;margin-top:2px}
 #loot button em{position:absolute;left:4px;top:3px;font:800 9px/1 Arial;font-style:normal;color:#ffde84}
 #loot button b{position:absolute;right:4px;top:3px;font:700 9px/1 Arial;color:#82fff3}
+#loot button.owned{opacity:.52;border-color:#68849e55;background:#091322cc;box-shadow:none}
+#loot button.owned em{color:#7ee8b4}
+#loot button.owned b{color:#9ab6cc;font-size:8px}
 </style>
 <section id="loot" hidden aria-label="Vật phẩm gần đây"></section>
+<style>
+#fragBtn{position:fixed;left:calc(50% + 168px);bottom:22px;width:54px;height:54px;border-radius:12px;border:1.5px solid #96fff499;background:linear-gradient(145deg,#08172ce6,#132c46d4);color:#fff;z-index:6;display:grid;place-items:center;padding:0;touch-action:none;box-shadow:0 4px 12px #02081577}
+#fragBtn svg{width:62%;height:62%;fill:currentColor}
+#fragBtn b{position:absolute;right:5px;bottom:3px;font:800 12px/1 Arial;color:#8effb6}
+#fragBtn em{position:absolute;left:5px;top:4px;font:800 10px/1 Arial;font-style:normal;color:var(--ice)}
+#fragBtn.empty{opacity:.45}
+#fragBtn.active{border-color:#ffd466;background:#26394ef0;box-shadow:0 0 14px #ffc23377}
+.mobile #fragBtn{left:auto;right:calc(var(--safeR,1vw) + clamp(38px,min(11.5vh,6.8vw),78px) * 1.25);bottom:calc(46vh - 24px);width:48px;height:48px;border-radius:50%}
+</style>
+<button id="fragBtn" hidden aria-label="Lựu đạn"><em></em><svg viewBox="0 0 98 38"><path/></svg><b>0</b></button>
 
 <style>
 @media (max-aspect-ratio:3/2) and (orientation:landscape){
@@ -340,4 +364,5 @@ body:not(.mobile):has(#screenBtn[hidden]) #loot{right:16px}
  #pad button[data-act=fire]:not(#leftFire){right:calc(19vw - var(--unit)*.81)}
 }
 #pad.editing #rotate{pointer-events:none}
-</style><script>/*GAME*/</script></html>
+body.playing #view,body.playing #hud{cursor:none}
+</style><script src="Models/male/pack.js"></script><script>/*GAME*/</script></html>

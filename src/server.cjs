@@ -11,10 +11,24 @@ return {url,img:q.createDataURL(6,24)}
 }
 const server=http.createServer((req,res)=>{
 res.setHeader('Cache-Control','no-store')
-if(req.url==='/invite'&&req.socket.remoteAddress==='127.0.0.1'){
+const reqPath=(req.url||'/').split('?')[0]
+if(reqPath==='/invite'&&req.socket.remoteAddress==='127.0.0.1'){
 res.setHeader('Content-Type','application/json');return res.end(JSON.stringify(invitations()))
 }
-if(req.url!=='/'){res.writeHead(404);return res.end()}
+if(reqPath==='/Models/male/pack.js'){
+const packPath=__dirname+'/Models/male/pack.js'
+if(fs.existsSync(packPath)){res.setHeader('Content-Type','application/javascript; charset=utf-8');return res.end(fs.readFileSync(packPath))}
+}
+if(reqPath.startsWith('/Models/weapons/')&&/^[a-z0-9_]+\.glb$/i.test(reqPath.slice(16))){
+const wPath=__dirname+'/Models/weapons/'+reqPath.slice(16)
+if(fs.existsSync(wPath)){res.setHeader('Cache-Control','no-cache');res.setHeader('Content-Type','model/gltf-binary');return res.end(fs.readFileSync(wPath))}
+}
+if(reqPath==='/Models/male/idle.fbx'||reqPath==='/Models/male/tex.jpg'||reqPath==='/Models/female/idle.fbx'||reqPath==='/Models/female/tex.jpg'){
+const fPath=__dirname+reqPath
+if(fs.existsSync(fPath)){res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type',reqPath.endsWith('.jpg')?'image/jpeg':'application/octet-stream');return res.end(fs.readFileSync(fPath))}
+}
+if(reqPath==='/favicon.ico'){res.writeHead(204);return res.end()}
+if(reqPath!=='/'){res.writeHead(404);return res.end()}
 res.setHeader('Content-Type','text/html; charset=utf-8');res.end(html)
 })
 const wss=new WebSocketServer({server,maxPayload:1024,verifyClient:({origin,req})=>origin==='http://'+req.headers.host})

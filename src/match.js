@@ -1,4 +1,4 @@
-import {mags,refill,durations,pickupDuration,slotOf,heldSlot,startOwned,startWeapon,maps,reach,throwFrag,advanceFrag,blastPower,gesture} from './arsenal.js'
+import {projectileCount,isBarret,barretDamage,mags,refill,durations,pickupDuration,slotOf,heldSlot,startOwned,startWeapon,maps,reach,throwFrag,advanceFrag,blastPower,gesture} from './arsenal.js'
 import {samplePose,framePair} from './timeline.js'
 import {sentinel,battlePose,lowerBy} from './avatar.js'
 import {Vector3 as V,Ray,Box3,Raycaster,Euler} from 'three'
@@ -11,7 +11,7 @@ function loadMap(id){
  blocks=def.blocks.map(([x,z,w,h,d])=>new Box3(new V(x-w/2,0,z-d/2),new V(x+w/2,h,z+d/2)))
  surfaces=[...blocks,new Box3(new V(-21,-.1,-21),new V(21,0,21))]
  for(const s of [-1,1]){
-  surfaces.push(new Box3(new V(-21,0,s*20.7-.3),new V(21,.8,s*20.7+.3)),new Box3(new V(s*20.7-.3,0,-21),new V(s*20.7+.3,.8,21)))
+  surfaces.push(new Box3(new V(-21,0,s*20.7-.3),new V(21,3.6,s*20.7+.3)),new Box3(new V(s*20.7-.3,0,-21),new V(s*20.7+.3,3.6,21)))
  }
  spawns=def.spawns
  bounds=surfaces.map(b=>b.clone().expandByScalar(.085))
@@ -26,9 +26,13 @@ const bodies=new WeakMap()
 function prepareBody(player,now,state=player){
  let b=bodies.get(player)
  if(!b){
-  // Build the same armor and limbs as the renderer, without the gun or muzzle flash.
+  // Build ONLY real body hit meshes (exclude invisible climbArms, grip, backRack)
   b=sentinel(player.load[0])
-  b.root.traverse(o=>{if(o.isMesh){o.geometry.computeBoundingBox();o.geometry.computeBoundingSphere()}})
+  b.hitParts=[]
+  const bodyNodes=[b.helm,b.torso,b.armL,b.armR,b.forearmL,b.forearmR,...b.legs,...b.knees]
+  for(const node of bodyNodes)if(node)for(const c of node.children){
+   if(c.isMesh){c.geometry.computeBoundingBox();c.geometry.computeBoundingSphere();b.hitParts.push(c)}
+  }
   bodies.set(player,b)
  }
  Object.assign(b,{...state,weapon:state.w,remaining:state.reload||0,swap:state.sw||0,ads:state.ads||0,pickup:state.pk||0,climbU:state.climbU||0,blast:state.blast||0})
@@ -47,7 +51,7 @@ for(let [x,z] of spawns){
 let dist=Math.min(100,...Array.from(players.values(),b=>b===a||!b.hp?100:Math.hypot(x-b.x,z-b.z)))
 if(dist>best){best=dist;a.x=x;a.z=z}
 }
-Object.assign(a,{hp:100,grenades:2,owned:startOwned(),w:startWeapon(a.primary),action:0,actionStart:0,crouch:0,prone:0,air:false,phase:0,stride:0,fired:0,slide:0,climbing:false,climbU:0,y:1.65,yaw:Math.atan2(a.x,a.z),pitch:0,dead:0,reloadEnd:0,swapEnd:0,pickupEnd:0,ads:0,shield:Date.now()+1800,next:0,life:a.life+1})
+Object.assign(a,{hp:300,boots:false,scope:false,airDash:0,doubleJump:0,grenades:0,owned:startOwned(),w:startWeapon(a.primary),action:0,actionStart:0,crouch:0,prone:0,air:false,phase:0,stride:0,fired:0,slide:0,climbing:false,climbU:0,climbLip:null,climbN:null,y:1.65,yaw:Math.atan2(a.x,a.z),pitch:0,dead:0,reloadEnd:0,swapEnd:0,pickupEnd:0,ads:0,shield:Date.now()+1800,next:0,life:a.life+1})
 }
 const history=[]
 let seq=0
@@ -58,14 +62,14 @@ history.push(frame);while(history.length>32||now-history[0].at>650)history.shift
 all(frame)
 }
 function shoot(a,m,now){
-if(a.w<0||!a.owned[a.w])return
+if(a.w>=0&&!a.owned[a.w])return
 if(now<a.next-22)return
 const pair=framePair(history,m.view,now)
 if(m.view&&!pair)return
 const paths=[],targets=[],heads=new Set()
-const action=a.w===3?([1,2,3,4].includes(m.action)?m.action:1):a.w===4?5:0
+const action=a.w<0?([6,7,8].includes(m.action)?m.action:7):a.w===3?([1,2,3,4].includes(m.action)?m.action:1):a.w===4?5:0
 if(action===5&&!a.grenades)return
-a.action=action;a.actionStart=now
+if((a.w>=0&&a.w!==3)||a.action!==action||now-a.actionStart>durations[action]*1000){a.action=action;a.actionStart=now}
 a.fired=now
 for(const b of players.values()){
  if(b===a||!b.hp||b.shield>now)continue
@@ -78,35 +82,42 @@ for(const b of players.values()){
  }
  targets.push([b,prepareBody(b,now,state)])
 }
-a.next=Math.max(a.next,now)+(action?durations[action]*1000:[79,615,205][a.w]);if(players.size>1)a.shield=0
+a.next=Math.max(a.next,now)+(a.w<0?(action===8?220:120):a.w===3?(action===4?220:170):action?durations[action]*1000:[79,isBarret(a.w,a.load)?1380:615,205][a.w]);if(players.size>1)a.shield=0
 let start=new V(a.x,a.y,a.z),damage=new Map(),aim=new V(0,0,-1)
 
 let rotation=new Euler(a.pitch,a.yaw,0,'YXZ')
 if(Array.isArray(m.aim)&&m.aim.length===3&&m.aim.every(Number.isFinite)){
  const dir=new V(...m.aim).normalize()
- if(dir.dot(aim.clone().applyEuler(rotation))>.35)rotation.set(Math.asin(dir.y),Math.atan2(-dir.x,-dir.z),0,'YXZ')
+ if(m.freeBody||dir.dot(aim.clone().applyEuler(rotation))>.35)rotation.set(Math.asin(dir.y),Math.atan2(-dir.x,-dir.z),0,'YXZ')
 }
-if(action)all({type:'swing',id:a.id,action})
+if(action&&a.w>=0&&a.w!==3)all({type:'swing',id:a.id,action})
 if(action===5){
  a.grenades--
  bombs.push({...throwFrag(start,aim.clone().applyEuler(rotation)),id:++bombId,owner:a,at:now})
  return
 }
-for(let j=0;j<(a.w===1?10:1);j++){
+const sniper=isBarret(a.w,a.load)
+for(let j=0;j<projectileCount(a.w,a.load[2]);j++){
 let radius=a.w===1?Math.sqrt(j/9)*((m.ads===true||m.ads>.5)?.068:.099):0
 let d=aim.clone().set(Math.cos(j*2.4+now)*radius,Math.sin(j*2.4+now)*radius,-1).normalize().applyEuler(rotation)
 ray.set(start,d)
-let dist=a.w===3?reach:70,target,value,head=false
+let dist=a.w<0?1.95:a.w===3?Math.max(reach,2.65):70,target,value,head=false
 for(let b of surfaces)if(ray.intersectBox(b,point))dist=Math.min(dist,point.distanceTo(start))
 probe.set(start,d)
 for(const [player,body] of targets){
  if(ray.distanceSqToPoint(body.root.position)>5)continue
  probe.far=dist
- const hit=probe.intersectObject(body.root,true)[0]
+ const hit=probe.intersectObjects(body.hitParts,false)[0]
  if(!hit||hit.distance>=dist)continue
  target=player;dist=hit.distance
- head=hit.object.parent===body.helm
- value=a.w===3?(action===4?100:34):a.w===2?(head?100:35):a.w===1?16:head?44:24
+ const zone=hit.object.parent===body.helm?'head':hit.object.parent===body.torso?'torso':'limb'
+ head=zone==='head'
+ if(a.w<0)value=action===8?(zone==='head'?65:zone==='torso'?50:35):(zone==='head'?28:zone==='torso'?20:14)
+ else if(a.w===3)value=action>=3?(zone==='head'?120:zone==='torso'?100:75):(zone==='head'?65:zone==='torso'?50:35)
+ else if(a.w===2)value=zone==='head'?300:zone==='torso'?55:32
+ else if(sniper)value=barretDamage(zone)
+ else if(a.w===1)value=zone==='head'?24:zone==='torso'?16:10
+ else value=zone==='head'?72:zone==='torso'?36:22
 }
 // Endpoint coordinates and contact type: air, scenery, player.
 const end=start.clone().addScaledVector(d,dist)
@@ -141,7 +152,7 @@ if(m.type!=='join'||players.size>=8)return ws.close(4001)
 if(!players.size&&maps[m.map])loadMap(m.map)
 let id=++serial,name=String(m.name||'').replace(/[^\p{L}\p{N} _-]/gu,'').trim().slice(0,14)||'Player '+id
 if([...players.values()].some(b=>b.name===name))name=name.slice(0,10)+'-'+id
-a={id,name,life:0,kills:0,deaths:0,primary:slotOf(m.primary),w:startWeapon(slotOf(m.primary)),owned:startOwned(),load:[0,1,2,3,4,5].map(i=>[1,2].includes(m.load?.[i])?m.load[i]:0)};spawn(a);prepareBody(a,now);players.set(ws,a)
+a={id,name,life:0,kills:0,deaths:0,primary:slotOf(m.primary),w:startWeapon(slotOf(m.primary)),owned:startOwned(),load:[0,1,2,3,4,5,6].map(i=>(i===0?[0,1,2,3,4]:[0,1,2]).includes(m.load?.[i])?m.load[i]:0)};spawn(a);prepareBody(a,now);players.set(ws,a)
 send(ws,{type:'welcome',id});snapshot();return
 }
 if(!a.hp||reset||m.life!==a.life||![m.x,m.y,m.z,m.yaw,m.pitch].every(Number.isFinite))return
@@ -149,13 +160,15 @@ const slide=Number.isFinite(m.slide)?Math.max(0,Math.min(1,m.slide)):0
 const unit=v=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):0
 const crouch=unit(m.crouch),prone=Math.min(1-crouch,unit(m.prone))
 const standingY=m.y+slide*.68+lowerBy(crouch,prone)
-if(m.y<.43||standingY>6.36)return
-if(Math.abs(m.x)>19.55||Math.abs(m.z)>19.55||standingY<1.64||m.y>6.35||Math.abs(m.pitch)>1.6||Math.abs(m.yaw)>1e6)return
+if(m.y<.22||standingY>9.8)return
+if(Math.abs(m.x)>19.55||Math.abs(m.z)>19.55||standingY<1.64||m.y>9.8||Math.abs(m.pitch)>1.6||Math.abs(m.yaw)>1e6)return
 if(blocks.some(b=>standingY<1.648+b.max.y&&m.x>b.min.x-.44&&m.x<b.max.x+.44&&m.z>b.min.z-.44&&m.z<b.max.z+.44))return
 if(Math.hypot(m.x-a.x,m.z-a.z)>5+Math.min(12,(now-last)*.009))return
 last=now
 const nextW=heldSlot(m.w)
-Object.assign(a,{x:m.x,y:m.y,z:m.z,yaw:m.yaw,pitch:m.pitch,slide,crouch,prone,air:m.air===true,phase:Number.isFinite(m.phase)?m.phase:0,stride:unit(m.stride),climbing:m.climbing===true,climbU:m.climbing===true?unit(m.climbU):0,ads:m.ads===true?1:unit(m.ads),w:nextW===-1||a.owned[nextW]?nextW:a.w})
+const climbLip=m.climbing===true&&Array.isArray(m.climbLip)&&m.climbLip.length===3&&m.climbLip.every(Number.isFinite)?m.climbLip:null
+const climbN=m.climbing===true&&Array.isArray(m.climbN)&&m.climbN.length===2&&m.climbN.every(Number.isFinite)?m.climbN:null
+Object.assign(a,{x:m.x,y:m.y,z:m.z,yaw:m.yaw,pitch:m.pitch,slide,crouch,prone,air:m.air===true,sprint:m.sprint===true,airDash:unit(m.airDash),doubleJump:unit(m.doubleJump),phase:Number.isFinite(m.phase)?m.phase:0,stride:unit(m.stride),climbing:m.climbing===true,climbU:m.climbing===true?unit(m.climbU):0,climbLip,climbN,ads:m.ads===true?1:unit(m.ads),w:nextW===-1||a.owned[nextW]?nextW:a.w})
 if(m.type==='drop'){
  const dw=slotOf(m.dropW)
  if(a.owned[dw]&&(dw!==4||a.grenades>0)){
@@ -164,6 +177,10 @@ if(m.type==='drop'){
   if(blocks.some(b=>dx>b.min.x-.4&&dx<b.max.x+.4&&dz>b.min.z-.4&&dz<b.max.z+.4)){dx=a.x;dz=a.z}
   const ammoVal=dw===4?1:Number.isFinite(m.dropAmmo)?Math.max(0,Math.min(mags[dw],Math.floor(m.dropAmmo))):mags[dw]
   pickups.push({id:++pickupSerial,w:dw,x:dx,z:dz,rot:a.yaw+Math.PI*.5,ammo:ammoVal,skin:a.load[dw+1]||0,respawnAt:0,dropped:true,ownerId:a.id,lockUntil:now+250})
+  if(dw===0&&a.scope){
+   a.scope=false
+   pickups.push({id:++pickupSerial,w:6,x:Math.max(-19.2,Math.min(19.2,dx+.38)),z:dz,rot:a.yaw,ammo:1,skin:0,respawnAt:0,dropped:true,ownerId:a.id,lockUntil:now+250})
+  }
   if(pickups.length>42){const idx=pickups.findIndex(g=>g.dropped);if(idx>=0)pickups.splice(idx,1)}
   if(dw===4){a.grenades=Math.max(0,a.grenades-1);if(!a.grenades)a.owned[4]=false}
   else a.owned[dw]=false
@@ -180,7 +197,7 @@ if(m.type==='pickup'&&standingY<2.35){
   const item=pickups[i]
   if(item.respawnAt>now)continue
   if(item.ownerId===a.id&&item.lockUntil>now)continue
-  const canTake=item.w===4?(!a.owned[4]||a.grenades<mags[4]):!a.owned[item.w]
+  const canTake=item.w===6?!a.scope:item.w===5?!a.boots:item.w===4?(!a.owned[4]||a.grenades<mags[4]):!a.owned[item.w]
   if(!canTake)continue
   const d=Math.hypot(a.x-item.x,a.z-item.z)
   if(wantedId&&item.id===wantedId&&d<2.35){best=i;break}
@@ -188,21 +205,32 @@ if(m.type==='pickup'&&standingY<2.35){
  }
  if(best>=0){
   const item=pickups[best]
-  a.owned[item.w]=true
-  if(item.w===4)a.grenades=Math.min(mags[4],a.grenades+1)
+  if(item.w===6){
+   a.scope=true
+  }else if(item.w===5){
+   a.boots=true
+  }else{
+   a.owned[item.w]=true
+   if(item.w===4)a.grenades=Math.min(mags[4],a.grenades+1)
+   if(a.w<0||a.w>=2&&item.w<2)a.w=item.w
+  }
   a.pickupEnd=Math.max(a.pickupEnd,now+pickupDuration*1000)
-  if(a.w<0||a.w>=2&&item.w<2)a.w=item.w
   send(ws,{type:'pickup',w:item.w,ammo:item.ammo})
   if(item.dropped)pickups.splice(best,1)
   else item.respawnAt=now+20000
  }
 }
 const remaining=Number.isFinite(m.reload)&&!a.climbing&&a.w>=0?Math.max(0,Math.min(refill[a.w]||0,m.reload)):0
-const swapRemaining=Number.isFinite(m.sw)&&!a.climbing?Math.max(0,Math.min(.24,m.sw)):0
+const swapRemaining=Number.isFinite(m.sw)&&!a.climbing?Math.max(0,Math.min(.42,m.sw)):0
 const pkRemaining=Number.isFinite(m.pk)&&!a.climbing?Math.max(0,Math.min(pickupDuration,m.pk)):0
 a.reloadEnd=now+remaining*1000
 a.swapEnd=now+swapRemaining*1000
 if(pkRemaining>0)a.pickupEnd=Math.max(a.pickupEnd,now+pkRemaining*1000)
+if(!remaining&&!swapRemaining&&!a.climbing&&m.type==='swing'&&(a.w<0||a.w===3)){
+ const act=a.w<0?([6,7,8].includes(m.action)?m.action:7):([1,2,3,4].includes(m.action)?m.action:1)
+ a.action=act;a.actionStart=now
+ all({type:'swing',id:a.id,action:act})
+}
 if(!remaining&&!swapRemaining&&!a.climbing&&m.type==='fire')shoot(a,m,now)
 })
 ws.on('close',()=>{clearTimeout(timer);players.delete(ws);for(let i=bombs.length-1;i>=0;i--)if(bombs[i].owner===a)bombs.splice(i,1);if(!players.size){winner='';reset=0}})
