@@ -9,7 +9,8 @@ const WEAPON_SPECS=[
  {w:1,k:0,url:'Models/weapons/sniper.glb',len:1.32,gripZ:.12,offsetY:-.22},
  {w:2,k:0,url:'Models/weapons/pistol.glb',len:.46,gripZ:.04,offsetY:-.42},
  {w:2,k:1,url:'Models/weapons/pistol_pink.glb',len:.46,gripZ:.04,offsetY:-.42},
- {w:3,k:0,url:'Models/weapons/sword.glb',len:1.16,gripZ:-.29,offsetY:-.08}
+ {w:3,k:0,url:'Models/weapons/sword.glb',len:1.16,gripZ:-.29,offsetY:-.08},
+ {w:4,k:0,url:'Models/weapons/grenade.glb',height:.36}
 ]
 
 // Local measurements on the normalized GLBs, before the third-person slot scale.
@@ -49,7 +50,7 @@ const loaded=new Map()
 let started=false
 
 export function getWeaponGLB(w,k){
- return loaded.get(w*10+k)||null
+ return loaded.get(w*10+k)||(w===4?loaded.get(40):null)||null
 }
 
 export function initWeaponGLBs(onReady){
@@ -62,16 +63,22 @@ export function initWeaponGLBs(onReady){
    src.updateMatrixWorld(true)
    const box=new T.Box3().setFromObject(src)
    const size=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3())
-   const scale=size.x>.001?spec.len/size.x:1
+   const scale=spec.height?(size.y>.001?spec.height/size.y:1):(size.x>.001?spec.len/size.x:1)
    const root=new T.Group()
    root.userData.sockets=sockets[spec.w+'_'+spec.k]
    root.userData.swordGrip=swordGrips[spec.w+'_'+spec.k]
    root.name='WeaponGLB_'+spec.w+'_'+spec.k
-   // Rotate -90 deg around Y so -X (barrel/blade tip) points straight forward along -Z
-   src.rotation.y=-Math.PI/2
-   src.scale.setScalar(scale)
-   // Center laterally (X), place grip/barrel at expected height (Y) and forward offset (Z)
-   src.position.set(-center.z*scale,spec.offsetY*scale,-center.x*scale+spec.gripZ)
+   if(spec.height){
+    // Upright prop (grenade): keep +Y up and center squarely in palm/origin
+    src.scale.setScalar(scale)
+    src.position.set(-center.x*scale,-center.y*scale,-center.z*scale)
+   }else{
+    // Rotate -90 deg around Y so -X (barrel/blade tip) points straight forward along -Z
+    src.rotation.y=-Math.PI/2
+    src.scale.setScalar(scale)
+    // Center laterally (X), place grip/barrel at expected height (Y) and forward offset (Z)
+    src.position.set(-center.z*scale,spec.offsetY*scale,-center.x*scale+spec.gripZ)
+   }
    src.traverse(o=>{
     if(o.isMesh){
      o.castShadow=false;o.receiveShadow=false;o.frustumCulled=true

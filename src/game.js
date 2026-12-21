@@ -1186,11 +1186,11 @@ initWeaponGLBs((w,k)=>{
  }
  for(const b of peers.values()){
   const sk=b.load?.[w+1]||0
-  if(sk===k&&b.grip?.children[w]){mountWeapon(b.grip.children[w],variantGun(w,sk),w)}
+  if((sk===k||w===4)&&b.grip?.children[w]){mountWeapon(b.grip.children[w],variantGun(w,sk),w)}
   if(w<2&&sk===k&&b.backRack?.children[w]){b.backRack.children[w].clear();b.backRack.children[w].add(variantGun(w,sk).clone())}
  }
  for(const g of [...groundGuns.values()]){
-  if(g.w===w&&(g.skin||0)===k){
+  if(g.w===w&&((g.skin||0)===k||w===4)){
    const {id,x,z,rot,skin,ammo:ga,lockUntil}=g
    removeGroundGun(id);createGroundGun(id,w,x,z,rot,skin,ga,lockUntil)
   }
@@ -1423,7 +1423,7 @@ function pickupWeapon(w,pickedAmmo=capacity[w],autoSwitch=true){
  }
 }
 function dropWeapon(){
- if(mode!=='play'||!hp||climb||training||weapon<0||!owned[weapon])return
+ if(mode!=='play'||!hp||climb||(training&&trace)||weapon<0||!owned[weapon])return
  if(weapon===4&&!ammo[4])return
  const dw=weapon,dropAmmo=dw===4?1:ammo[dw]
  const droppedScope=dw===0&&hasScope
@@ -1474,7 +1474,7 @@ function tickGroundGuns(dt){
   g.aura.material.opacity=.16+.14*pulse
   g.aura.scale.setScalar((g.w<2?.76:.62)+.14*pulse)
   if(!(training&&trace)&&mode==='play'&&hp>0&&p.y<2.35&&elapsed>=(g.lockUntil||0)){
-   const canTake=g.w===6?!hasScope:g.w===5?!hasBoots:(!training&&(g.w===4?(!owned[4]||ammo[4]<capacity[4]):!owned[g.w]))
+   const canTake=g.w===6?!hasScope:g.w===5?!hasBoots:(g.w===4?(!owned[4]||ammo[4]<capacity[4]):!owned[g.w])
    const d=Math.hypot(p.x-g.x,p.z-g.z)
    if(d<2.25){
     g.alreadyOwned=!canTake
@@ -3678,7 +3678,7 @@ clearWorld()
 if(!lan&&!resume)applyMap(training?0:cfg.map)
 p.set(0,1.65,9);hp=maxHP;ammo=training?capacity.slice(0,5):[capacity[0],capacity[1],capacity[2],1,0];lastHit=-5
 score=kills=wave=queue=spawn=weapon=cool=reload=kick=dash=boost=hurt=hit=streak=chain=ads=firePose=walk=elapsed=beat=step=sw=pickup=vy=yaw=bodyYaw=pitch=pathTime=0
-coreTime=0;hasBoots=training;hasScope=training;freeBody=false;bodyZoom=1;$('freeBody')?.classList.remove('active');resetMotion();owned=training?[true,true,true,true,true]:startOwned();weapon=training?(trace?0:cfg.primary):startWeapon(cfg.primary);lastGun=weapon>=0&&weapon<3&&owned[weapon]?weapon:2;bloom=recoil=sway=bob=mod=0;chosen=true;delay=lan?0:2;if(training){attempts=accurate=delay=0;stage=-1;ttl=0;clearGroundGuns();groundSerial=0;if(trace)beginTrack();else drill(0)}
+coreTime=0;hasBoots=training;hasScope=training;freeBody=false;bodyZoom=1;$('freeBody')?.classList.remove('active');resetMotion();owned=training?[true,true,true,true,true]:startOwned();weapon=training?(trace?0:cfg.primary):startWeapon(cfg.primary);lastGun=weapon>=0&&weapon<3&&owned[weapon]?weapon:2;bloom=recoil=sway=bob=mod=0;chosen=true;delay=lan?0:2;if(training){attempts=accurate=delay=0;stage=-1;ttl=0;clearGroundGuns();groundSerial=0;if(trace)beginTrack();else{spawnGroundGuns();drill(0)}}
 else if(!lan){if(!resume)spawnGroundGuns();announce(maps[currentMap].name.toUpperCase(),1.9)}else ttl=0
 }
 if(resume)resumeSolo(checkpoint)
@@ -4012,7 +4012,7 @@ if(touch){
  const btn=pad.querySelector('[data-act=dash]')
  btn.classList.toggle('cooling',grounded?dash>0&&boost<=0:!(hasBoots&&airDashes>0))
  btn.classList.toggle('active',boost>0||airDashTime>0)
- $('dropBtn').classList.toggle('cooling',weapon<0||training)
+ $('dropBtn').classList.toggle('cooling',weapon<0||(training&&trace))
  $('ads').classList.remove('cooling')
  pad.querySelector('[data-act=reload]').classList.toggle('cooling',weapon<0||weapon>=3||reload>0||ammo[weapon]>=capacity[weapon])
 }
