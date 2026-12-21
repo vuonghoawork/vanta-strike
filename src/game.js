@@ -1642,6 +1642,12 @@ function rebuildBounds(){
  mapWalls=[...blocks,new T.Box3(V(-21,-.1,-21),V(21,0,21))]
  for(let s of [-1,1]){
   mapWalls.push(new T.Box3(V(-21,0,s*20.7-.3),V(21,3.6,s*20.7+.3)),new T.Box3(V(s*20.7-.3,0,-21),V(s*20.7+.3,3.6,21)))
+  for(let px of [-14,14]){
+   mapWalls.push(
+    new T.Box3(V(px-.7,0,s*20.8-.75),V(px+.7,8,s*20.8+.75)),
+    new T.Box3(V(s*20.8-.75,0,px-.7),V(s*20.8+.75,8,px+.7))
+   )
+  }
  }
  lensBounds=mapWalls.map(box=>box.clone().expandByScalar(.105))
  fragBounds=mapWalls.map(b=>b.clone().expandByScalar(.085))
@@ -2234,16 +2240,16 @@ function updateFocus(dt){
 function markShot(pos,small){
  let best=.14,n=null
  for(let b of mapWalls){
-  if(b.distanceToPoint(pos)>.02)continue
+  if(b.distanceToPoint(pos)>.04)continue
   for(let axis of ['x','y','z'])for(let k of [-1,1]){
    let diff=Math.abs(pos[axis]-(k===1?b.max:b.min)[axis])
    if(diff<best){n=V();n[axis]=k;best=diff}
   }
  }
  if(!n)return
- let o=marks.length<96?mesh(scene,markGeo,new T.MeshBasicMaterial({map:scorch,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}),0,0,0):marks.shift()
- marks.push(o);o.visible=true;o.position.copy(pos).addScaledVector(n,n.y===1&&pos.y>.1?.027:n.y===0?.038:.006)
- o.quaternion.setFromUnitVectors(V(0,0,1),n);o.rotateZ(rand()*6.28)
+ let o=marks.length<96?mesh(scene,markGeo,new T.MeshBasicMaterial({map:scorch,transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}),0,0,0):marks.shift()
+ marks.push(o);o.visible=true;o.position.copy(pos).addScaledVector(n,n.y===1&&pos.y>.1?.042:n.y===0?.058:.012)
+ o.lookAt(o.position.clone().add(n));o.rotateZ(rand()*6.28)
  o.scale.setScalar((small?.125:.22)*(.8+rand()*.45))
  o.userData.left=17;o.material.opacity=1
 }

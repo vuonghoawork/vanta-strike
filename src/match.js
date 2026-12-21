@@ -13,6 +13,12 @@ function loadMap(id){
  surfaces=[...blocks,new Box3(new V(-21,-.1,-21),new V(21,0,21))]
  for(const s of [-1,1]){
   surfaces.push(new Box3(new V(-21,0,s*20.7-.3),new V(21,3.6,s*20.7+.3)),new Box3(new V(s*20.7-.3,0,-21),new V(s*20.7+.3,3.6,21)))
+  for(const px of [-14,14]){
+   surfaces.push(
+    new Box3(new V(px-.7,0,s*20.8-.75),new V(px+.7,8,s*20.8+.75)),
+    new Box3(new V(s*20.8-.75,0,px-.7),new V(s*20.8+.75,8,px+.7))
+   )
+  }
  }
  spawns=def.spawns
  bounds=surfaces.map(b=>b.clone().expandByScalar(.085))
