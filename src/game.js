@@ -4296,13 +4296,14 @@ function frameWeapon(b){
   tilt+=(atilt-tilt)*raiseU;yawOffset+=(0-yawOffset)*raiseU;bank+=(abank-bank)*raiseU
  }
  const run=(b.stride||0)*(1-Math.max(grip.userData.raise||0,raiseU)),phase=b.phase||0
+ const sp=(b.sprint?1:0)*run*(1-raiseU),spMult=1+sp*1.35
  const slide=b.slide||0,kick=grip.userData.recoil||0
  const reload=b.remaining>0?Math.sin(pi*clamp(b.remaining/refill[w],0,1)):0
  const draw=clamp((b.swap||0)/.32,0,1)
- const roll=bank-.09*slide*(1-raiseU*.8)+.018*Math.sin(phase)*run-.26*reload-.016*kick*Math.sin(elapsed*42)
- const rise=tilt+.068*kick*(1-.35*adsAmt)+.012*run*Math.sin(phase*2)+.13*reload
- const angle=yawOffset+.018*run*Math.cos(phase)+.021*slide*(1-raiseU*.8)
- const offset=eyeDelta.set(x+.007*run*Math.sin(phase),-y-.006*run*Math.sin(2*phase)-.012*slide*(1-raiseU*.7)-.13*draw,-z+.036*kick-.045*reload)
+ const roll=bank-.09*slide*(1-raiseU*.8)+.052*Math.sin(phase)*run*spMult-.14*sp-.26*reload-.016*kick*Math.sin(elapsed*42)
+ const rise=tilt+.068*kick*(1-.35*adsAmt)+.034*run*spMult*Math.sin(phase*2)-.06*sp+.13*reload
+ const angle=yawOffset+.055*run*spMult*Math.cos(phase)+.16*sp+.021*slide*(1-raiseU*.8)
+ const offset=eyeDelta.set(x+.022*run*spMult*Math.sin(phase)-.025*sp,-y-.018*run*spMult*Math.abs(Math.sin(phase))-.022*sp-.012*slide*(1-raiseU*.7)-.13*draw,-z+.012*run*spMult*Math.cos(phase)+.02*sp+.036*kick-.045*reload)
  if(w===3){
   root.getWorldQuaternion(armCamera.quaternion)
   const swing=b.action>=1&&b.action<=4?Math.sin(pi*clamp(b.actionAge/durations[b.action],0,1)):0

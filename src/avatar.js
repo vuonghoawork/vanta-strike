@@ -661,8 +661,18 @@ if(highSprint>0){
  b.grip.position.z+=.085*highSprint
  b.grip.position.y-=.09*highSprint
 }
+// Rhythmic figure-8 weapon swing synced to FBX walk/run/sprint stride
+const moveSway=b.weapon>=0&&b.weapon<3&&!b.climbing?run*(1-fireAim*.82)*(1-p)*(1-s):0
+if(moveSway>.01){
+ const ph=b.phase||0,spBoost=1+highSprint*1.45
+ b.grip.rotation.y+=Math.sin(ph)*.115*moveSway*spBoost
+ b.grip.rotation.x+=Math.sin(ph*2)*.055*moveSway*spBoost
+ b.grip.rotation.z+=Math.cos(ph)*.075*moveSway*spBoost
+}
 b.grip.userData.raise=fireAim
 b.grip.userData.sprint=highSprint
+b.grip.userData.stride=moveSway
+b.grip.userData.phase=b.phase||0
 b.grip.userData.recoil=kick
 b.grip.userData.aimTarget=b.aimTarget||null
 // Stealth unarmed crouch stance & crouch-walk arm balance
