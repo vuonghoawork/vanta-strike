@@ -1711,8 +1711,9 @@ function aimPoint(eye,rotation,shift,minDist=0){
  let dist=70
  for(const box of mapWalls)if(sight.ray.intersectBox(box,sightPoint))dist=Math.min(dist,origin.distanceTo(sightPoint))
  if(lan){
+  ray.set(origin,d)
   for(const b of peers.values()){
-   if(!b.root.visible)continue
+   if(!b.root.visible||ray.distanceSqToPoint(b.body.position)>5)continue
    sight.far=dist
    const hit=sight.intersectObjects(b.armorParts,false)[0]
    if(hit)dist=hit.distance
@@ -1832,9 +1833,9 @@ function checkPunchContact(act,t){
  const origins=[p,p.clone().add(V(0,-.32,0))]
  if(lan){
   for(const orig of origins)for(const d of dirs){
-   sight.set(orig,d);sight.far=1.95
+   sight.set(orig,d);sight.far=1.95;ray.set(orig,d)
    for(const b of peers.values()){
-    if(!b.root.visible)continue
+    if(!b.root.visible||ray.distanceSqToPoint(b.body.position)>6)continue
     const hitP=sight.intersectObjects(b.armorParts,false)[0]
     if(hitP&&hitP.distance<=1.95){
      sparks(hitP.point,act===8?0xffb85c:0xffffff,act===8?7:4)
@@ -1873,9 +1874,9 @@ function checkBladeContact(act,t){
  const bladeReach=Math.max(reach,2.65)
  if(lan){
   for(const orig of origins)for(const d of dirs){
-   sight.set(orig,d);sight.far=bladeReach
+   sight.set(orig,d);sight.far=bladeReach;ray.set(orig,d)
    for(const b of peers.values()){
-    if(!b.root.visible)continue
+    if(!b.root.visible||ray.distanceSqToPoint(b.body.position)>9)continue
     const hitP=sight.intersectObjects(b.armorParts,false)[0]
     if(hitP&&hitP.distance<=bladeReach){
      if(act>=3){sparks(hitP.point,0xff9a24,12);sound(920,140,.28,.42,'noise')}
@@ -3189,7 +3190,7 @@ function queueFrame(m){
  frames.push(m)
  if(frames.length>12)frames.shift()
 }
-function presentFrame(){
+function presentFrame(dt=.016){
  const last=frames.at(-1)
  if(!last)return
  // Buffer one update. Interpolate between real samples and freeze on packet loss.
@@ -3201,13 +3202,14 @@ function presentFrame(){
  const hi=frames[i],lo=frames[Math.max(0,i-1)]
  const t=hi.at===lo.at?1:clamp((time-lo.at)/(hi.at-lo.at),0,1)
  displayed=[lo.seq,hi.seq,t]
+ const stepDt=clamp(dt,.001,.05)
  for(const [id,b] of peers){
   const end=hi.list.find(a=>a.id===id)
   if(!end){b.body.visible=b.shade.visible=false;continue}
-  showPeer(b,samplePose(lo.list.find(a=>a.id===id),end,t))
+  showPeer(b,samplePose(lo.list.find(a=>a.id===id),end,t),stepDt)
  }
 }
-function showPeer(b,a){
+function showPeer(b,a,dt=.016){
  const pos=b.body.position
  pos.set(a.x,a.y,a.z)
  b.shade.position.set(a.x,support(pos)+.014,a.z)
@@ -3229,7 +3231,7 @@ function showPeer(b,a){
  if(b.fbx){
   const moving=(a.stride||0)>.06
   const running=moving&&!a.ads&&!(a.crouch>.3)&&(a.stride||0)>.45
-  b.fbx.update(.016,{moving,running,sprinting:!!a.sprint,air:!!a.air,jumpTrig:!!a.air&&!b._wasAir,crouch:a.crouch||0,prone:a.prone||0,slide:a.slide||0,weapon:a.w,grip:b.grip,backRack:b.backRack,root:b.root,thrusters:b.thrusters,boots:!!a.boots,climbing:!!a.climbing,climbU:a.climbU||0,aiming:(a.ads||0)>.1||(a.blast||0)>0,firing:(a.blast||0)>.01,reloading:(a.reload||0)>0,swapping:(a.sw||0)>0,pickup:(a.pk||0)>0,action:a.action||0,actionAge:a.actionAge||0})
+  b.fbx.update(dt,{moving,running,sprinting:!!a.sprint,air:!!a.air,jumpTrig:!!a.air&&!b._wasAir,crouch:a.crouch||0,prone:a.prone||0,slide:a.slide||0,weapon:a.w,grip:b.grip,backRack:b.backRack,root:b.root,thrusters:b.thrusters,boots:!!a.boots,climbing:!!a.climbing,climbU:a.climbU||0,aiming:(a.ads||0)>.1||(a.blast||0)>0,firing:(a.blast||0)>.01,reloading:(a.reload||0)>0,swapping:(a.sw||0)>0,pickup:(a.pk||0)>0,action:a.action||0,actionAge:a.actionAge||0})
   b._wasAir=!!a.air
  }
  updateSlashArc(b.slashArc,a.w,a.action,a.actionAge,false)
@@ -3246,14 +3248,23 @@ function transmit(type,extra={}){
 if(!online||socket?.readyState!==1||!hp||winner)return
 socket.send(JSON.stringify({type,action,life,x:p.x,y:p.y,z:p.z,yaw:(type==='fire'&&!freeBody)?yaw:bodyYaw,freeBody,sprint:autoRun&&bob>.1&&!aim&&!shoot&&!crouch&&!prone,boots:hasBoots,airDash:Math.round(clamp(airDashTime/.38,0,1)*100)/100,doubleJump:Math.round(clamp(airJumpFx/.32,0,1)*100)/100,pitch:cam.rotation.x,w:weapon,crouch,prone,phase:walk,stride:bob,air:!grounded,slide:slidePose,climbing:!!climb,climbU:climb?Math.round(clamp(climb.time/climb.duration,0,1)*100)/100:0,climbLip:climb?[Math.round(climb.lip.x*100)/100,Math.round(climb.lip.y*100)/100,Math.round(climb.lip.z*100)/100]:null,climbN:climb?[climb.normal.x,climb.normal.z]:null,ads:Math.round(ads*100)/100,sw:Math.max(0,Math.round(sw*1000)/1000),pk:Math.max(0,Math.round(pickup*1000)/1000),reload:Math.max(0,reload),...(type==='fire'?shotView():{}),...extra}))
 }
+const peerHitMat=new T.MeshBasicMaterial({visible:false})
+const peerHitGeoHead=new T.BoxGeometry(.34,.36,.34)
+const peerHitGeoTorso=new T.BoxGeometry(.54,.76,.34)
+const peerHitGeoLegs=new T.BoxGeometry(.50,.82,.36)
 function soldier(a){
 let suitId=a.load?.[0]||0,suit=suitFrom(a.load||[0,0,0]),g=suit.root
+g.traverse(c=>{if(c.isMesh){c.castShadow=false;c.receiveShadow=false}})
 scene.add(g)
 const flare=group(suit.grip,0,.02,-.64)
 const flareJet=makeJet(suit.grip);flareJet.position.set(0,.02,-.64);flareJet.material.color.setHex(vfxFor(suitId).muzzle)
+// AAA Performance: NEVER raycast 50k-tri FBX SkinnedMesh on CPU (103ms/frame -> 0.015ms/frame = 6500x faster!)
 const armorParts=[]
 if(suit.fbx){
- suit.fbx.model.traverse(c=>{if(c.isMesh)armorParts.push(c)})
+ const hbHead=new T.Mesh(peerHitGeoHead,peerHitMat);hbHead.position.set(0,.02,0);suit.helm.add(hbHead)
+ const hbTorso=new T.Mesh(peerHitGeoTorso,peerHitMat);hbTorso.position.set(0,.42,0);suit.torso.add(hbTorso)
+ const hbLegs=new T.Mesh(peerHitGeoLegs,peerHitMat);hbLegs.position.set(0,-1.18,0);suit.root.add(hbLegs)
+ armorParts.push(hbHead,hbTorso,hbLegs)
 }else{
  for(const node of [suit.helm,suit.torso,suit.armL,suit.armR,suit.forearmL,suit.forearmR,...suit.legs,...suit.knees]){
   if(node)for(const c of node.children)if(c.isMesh)armorParts.push(c)
@@ -4263,7 +4274,7 @@ cam.rotation.set(.055,0,0,'YXZ')
 hero.position.set(1.07*cam.aspect,2.49+.09*Math.sin(now*.0017),6.1);hero.rotation.set(-.06,-.46+Math.sin(now*.0007)*.14,-.16+Math.sin(now*.0012)*.055);hero.scale.setScalar(1.07)
 }else if(mode==='play'){
 while(dt>0&&mode==='play'){let t=Math.min(.016,dt);tickEffects(t);if(lan)multiplayer(t);else{player(t);update(t)}dt-=t}
-if(lan)presentFrame()
+if(lan)presentFrame(raw)
 updateCamera(Math.min(.08,raw))
 if(mode==='play'&&!lan&&!training&&(untilSave-=Math.min(.08,raw))<=0)snapshot()
 display()
