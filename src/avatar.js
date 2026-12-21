@@ -631,17 +631,17 @@ b.supportArm.rotation.y-=.34*reach
 if(b.mag){b.mag.position.y=-.29*pull;b.mag.position.z=.095*pull}
 b.grip.visible=!b.climbing&&b.weapon>=0
 b.grip.rotation.set(b.weapon===3?1.44:0,b.weapon===3?-.12:0,b.weapon===3?-.08:0)
-if(b.weapon>=2){
- const hip=b.weapon===2?1-fireAim:1
- b.rig.rotation.y-=.36*hip;b.rig.rotation.x+=.12*hip
+if(b.weapon>=3){
+ b.rig.rotation.y-=.36;b.rig.rotation.x+=.12
 }
 
 // Two-handed sprint carry when auto-running with gun (Image 3)
 const highSprint=(b.sprint?1:0)*run*(1-fireAim)*(1-c)*(1-p)*(1-s)*(canAim?1:0)
 // Crouch-moving with gun holds weapon straight forward in aiming posture (Image 2)
 const crouchMove=c*clamp(run*2.2,0,1)*(canAim?1:0)
-// Low-ready relaxed diagonal rifle/shotgun carry (disabled during crouch-move & high-sprint)
-const lowReady=canAim&&b.weapon<2?(1-fireAim)*(1-p)*(1-crouchMove)*(1-highSprint):0
+// Shared diagonal carry for rifles, shotguns and pistols (disabled during crouch-move & high-sprint)
+const lowReady=canAim&&b.weapon<3?(1-fireAim)*(1-p)*(1-crouchMove)*(1-highSprint):0
+b.grip.userData.lowReady=lowReady
 if(lowReady>0){
  b.grip.rotation.x-=.36*lowReady
  b.grip.rotation.y+=.36*lowReady
@@ -701,7 +701,7 @@ if(p>.01&&!b.climbing&&b.armL&&b.armR){
  }
 }
 
-if(b.pickup>0&&!b.climbing){
+if(b.pickup>0&&!b.climbing&&c<=.35&&p<=.35){
  // One-knee tactical kneel & right hand reaching straight down to ground (reference Image 4)
  const pkPhase=clamp(1-b.pickup/pickupDuration,0,1),pkDip=Math.sin(pkPhase*pi)
  const bend=.58*pkDip*(1-p)
@@ -879,11 +879,11 @@ if(b.weapon>=0&&!b.climbing&&!(b.pickup>0)&&!(swDrawing&&swPhase<.45)&&!(b.remai
    }
   }
  }
- const rPole=p>.5?V(.36,-.48,-.08):V(.38,-.34,.14)
+ const rPole=p>.5?V(.52,.04,-.06):V(.38,-.34,.14)
  solveArmIK(b.armR,b.forearmR,rTarget,rPole)
  if(b.weapon<=3){
-  // Military elbow bracing: Prone = wide planted on ground; Kneel = tucked onto left knee; Stand ADS/Fire = tucked tight into ribcage
-  const lPole=p>.5?V(-.36,-.48,-.10):c>.5?V(-.14,-.48,-.20):fireAim>.3?V(-.12,-.48,.02):V(-.38,-.34,.06)
+  // Military elbow bracing: Prone = wide elbows clear of ground; Kneel = tucked onto left knee; Stand ADS/Fire = tucked tight into ribcage
+  const lPole=p>.5?V(-.52,.04,-.08):c>.5?V(-.14,-.48,-.20):fireAim>.3?V(-.12,-.48,.02):V(-.38,-.34,.06)
   solveArmIK(b.armL,b.forearmL,lTarget,lPole)
  }
 }
@@ -946,4 +946,20 @@ if(b.thrusters){
   if(lit)flame.scale.set(pulse,(1.15+ad*2.1+dj*1.35)*pulse,pulse)
  }
 }
+}
+
+// Always raycast the same articulated collision meshes on the client and host.
+// The optional skinned character and equipment are visual only.
+export function bodyHitParts(b){
+ const parts=[]
+ for(const joint of [b.helm,b.torso,b.armL,b.armR,b.forearmL,b.forearmR,...b.legs,...b.knees]){
+  if(!joint)continue
+  for(const child of joint.children)if(child.isMesh){
+   const g=child.geometry
+   if(!g.boundingBox)g.computeBoundingBox()
+   if(!g.boundingSphere)g.computeBoundingSphere()
+   parts.push(child)
+  }
+ }
+ return parts
 }

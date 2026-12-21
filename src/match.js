@@ -1,6 +1,7 @@
+import {decodeMove,encodeState} from './wire.js'
 import {projectileCount,isBarret,barretDamage,mags,refill,durations,pickupDuration,slotOf,heldSlot,startOwned,startWeapon,maps,reach,throwFrag,advanceFrag,blastPower,gesture} from './arsenal.js'
 import {samplePose,framePair} from './timeline.js'
-import {sentinel,battlePose,lowerBy} from './avatar.js'
+import {sentinel,battlePose,lowerBy,bodyHitParts} from './avatar.js'
 import {Vector3 as V,Ray,Box3,Raycaster,Euler} from 'three'
 export function createMatch(wss,initialMap=0){
 let mapId=maps[initialMap]?initialMap:0
@@ -26,13 +27,8 @@ const bodies=new WeakMap()
 function prepareBody(player,now,state=player){
  let b=bodies.get(player)
  if(!b){
-  // Build ONLY real body hit meshes (exclude invisible climbArms, grip, backRack)
   b=sentinel(player.load[0])
-  b.hitParts=[]
-  const bodyNodes=[b.helm,b.torso,b.armL,b.armR,b.forearmL,b.forearmR,...b.legs,...b.knees]
-  for(const node of bodyNodes)if(node)for(const c of node.children){
-   if(c.isMesh){c.geometry.computeBoundingBox();c.geometry.computeBoundingSphere();b.hitParts.push(c)}
-  }
+  b.hitParts=bodyHitParts(b)
   bodies.set(player,b)
  }
  Object.assign(b,{...state,weapon:state.w,remaining:state.reload||0,swap:state.sw||0,ads:state.ads||0,pickup:state.pk||0,climbU:state.climbU||0,blast:state.blast||0})
@@ -43,7 +39,7 @@ function prepareBody(player,now,state=player){
  return b
 }
 let serial=0,reset=0,winner=''
-function send(ws,data){if(ws.readyState===1&&ws.bufferedAmount<65536)ws.send(JSON.stringify(data))}
+function send(ws,data){if(ws.readyState===1&&!(ws.bufferedAmount>524288))ws.send(JSON.stringify(data))}
 function all(data){for(const ws of players.keys())send(ws,data)}
 function spawn(a){
 let best=-1
@@ -51,15 +47,29 @@ for(let [x,z] of spawns){
 let dist=Math.min(100,...Array.from(players.values(),b=>b===a||!b.hp?100:Math.hypot(x-b.x,z-b.z)))
 if(dist>best){best=dist;a.x=x;a.z=z}
 }
-Object.assign(a,{hp:300,boots:false,scope:false,airDash:0,doubleJump:0,grenades:0,owned:startOwned(),w:startWeapon(a.primary),action:0,actionStart:0,crouch:0,prone:0,air:false,phase:0,stride:0,fired:0,slide:0,climbing:false,climbU:0,climbLip:null,climbN:null,y:1.65,yaw:Math.atan2(a.x,a.z),pitch:0,dead:0,reloadEnd:0,swapEnd:0,pickupEnd:0,ads:0,shield:Date.now()+1800,next:0,life:a.life+1})
+Object.assign(a,{hp:300,moveFwd:0,moveSide:0,sprint:false,boots:false,scope:false,airDash:0,doubleJump:0,grenades:0,owned:startOwned(),w:startWeapon(a.primary),action:0,actionStart:0,crouch:0,prone:0,air:false,phase:0,stride:0,fired:0,slide:0,climbing:false,climbU:0,climbLip:null,climbN:null,y:1.65,yaw:Math.atan2(a.x,a.z),pitch:0,dead:0,reloadEnd:0,swapEnd:0,pickupEnd:0,ads:0,shield:Date.now()+1800,next:0,life:a.life+1})
 }
 const history=[]
-let seq=0
+let seq=0,lootKey,lootVersion=0
+const channels=new WeakMap()
 function snapshot(){
 let now=Date.now()
-const frame={type:'state',seq:++seq,at:now,map:mapId,pickups:pickups.filter(g=>g.respawnAt<=now).map(g=>[g.id,g.w,g.x,g.z,g.rot,g.skin||0,g.ammo??mags[g.w]]),bombs:bombs.map(b=>[b.id,...b.pos.toArray(),...b.v.toArray(),b.fuse,b.owner.load[5],b.owner.load[0]]),winner,reset:Math.max(0,reset-now),list:Array.from(players.values(),({reloadEnd,swapEnd,pickupEnd,owned,...a})=>({ ...a,owned:owned.reduce((m,v,i)=>m|(v?1<<i:0),0),actionAge:(now-a.actionStart)/1000,blast:Math.max(0,.075-(now-a.fired)/1000),reload:Math.max(0,(reloadEnd-now)/1000),sw:Math.max(0,(swapEnd-now)/1000),pk:Math.max(0,(pickupEnd-now)/1000),dead:Math.max(0,a.dead-now),shield:a.shield>now}))}
+for(const a of players.values())if(a.action&&now-a.actionStart>=1000*durations[a.action])a.action=0
+const frame={type:'state',seq:++seq,at:now,map:mapId,pickups:pickups.filter(g=>g.respawnAt<=now).map(g=>[g.id,g.w,g.x,g.z,g.rot,g.skin||0,g.ammo??mags[g.w]]),bombs:bombs.map(b=>[b.id,...b.pos.toArray(),...b.v.toArray(),b.fuse,b.owner.load[5],b.owner.load[0]]),winner,reset:Math.max(0,reset-now),list:Array.from(players.values(),({reloadEnd,swapEnd,pickupEnd,owned,...a})=>({ ...a,owned:owned.reduce((m,v,i)=>m|(v?1<<i:0),0),actionAge:a.action?(now-a.actionStart)/1000:0,blast:Math.max(0,.075-(now-a.fired)/1000),reload:Math.max(0,(reloadEnd-now)/1000),sw:Math.max(0,(swapEnd-now)/1000),pk:Math.max(0,(pickupEnd-now)/1000),dead:Math.max(0,a.dead-now),shield:a.shield>now}))}
 history.push(frame);while(history.length>64||now-history[0].at>1500)history.shift()
-all(frame)
+const key=JSON.stringify(frame.pickups)
+if(key!==lootKey){lootVersion++;lootKey=key}
+let full,thin,legacy
+for(const ws of players.keys()){
+ if(ws.readyState!==1||ws.bufferedAmount>32768)continue
+ const link=channels.get(ws)
+ if(link.wire!==2){ws.send(legacy??=JSON.stringify(frame));continue}
+ // Refresh static loot on changes, on join and periodically after packet loss.
+ if(link.loot!==lootVersion||now-link.sent>=1000){
+  ws.send(full??=JSON.stringify(encodeState(frame)))
+  link.loot=lootVersion;link.sent=now
+ }else ws.send(thin??=JSON.stringify(encodeState({...frame,pickups:undefined})))
+}
 }
 function shoot(a,m,now){
 if(a.w>=0&&!a.owned[a.w])return
@@ -139,6 +149,8 @@ if(changed)snapshot()
 }
 wss.on('connection',ws=>{
 if(players.size>=8){ws.close(4001,'Full');return}
+const link={wire:1,input:0}
+channels.set(ws,link)
 let a,count=0,until=0,last=Date.now()
 const timer=setTimeout(()=>{if(!a)ws.close()},7000)
 ws.on('error',()=>ws.terminate())
@@ -146,7 +158,7 @@ ws.on('message',data=>{
 let now=Date.now(),m
 if(now>until){count=0;until=now+1000}
 if(++count>140)return ws.close()
-try{m=JSON.parse(data)}catch{return}
+try{m=decodeMove(JSON.parse(data))}catch{return}
 if(!m)return
 if(!a){
 if(m.type!=='join'||players.size>=8)return ws.close(4001)
@@ -154,8 +166,10 @@ if(!players.size&&maps[m.map])loadMap(m.map)
 let id=++serial,name=String(m.name||'').replace(/[^\p{L}\p{N} _-]/gu,'').trim().slice(0,14)||'Player '+id
 if([...players.values()].some(b=>b.name===name))name=name.slice(0,10)+'-'+id
 a={id,name,life:0,kills:0,deaths:0,primary:slotOf(m.primary),w:startWeapon(slotOf(m.primary)),owned:startOwned(),load:[0,1,2,3,4,5,6].map(i=>(i===0?[0,1,2,3,4]:[0,1,2]).includes(m.load?.[i])?m.load[i]:0)};spawn(a);prepareBody(a,now);players.set(ws,a)
-send(ws,{type:'welcome',id});snapshot();return
+link.wire=m.wire===2?2:1
+send(ws,{type:'welcome',id,wire:link.wire});snapshot();return
 }
+if(link.wire===2&&(!Number.isSafeInteger(m.inputSeq)||m.inputSeq<=link.input))return
 if(!a.hp||reset||m.life!==a.life||![m.x,m.y,m.z,m.yaw,m.pitch].every(Number.isFinite))return
 const slide=Number.isFinite(m.slide)?Math.max(0,Math.min(1,m.slide)):0
 const unit=v=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):0
@@ -166,10 +180,12 @@ if(Math.abs(m.x)>19.55||Math.abs(m.z)>19.55||standingY<1.64||m.y>9.8||Math.abs(m
 if(blocks.some(b=>standingY<1.648+b.max.y&&m.x>b.min.x-.44&&m.x<b.max.x+.44&&m.z>b.min.z-.44&&m.z<b.max.z+.44))return
 if(Math.hypot(m.x-a.x,m.z-a.z)>8+Math.min(18,(now-last)*.022))return
 last=now
+if(link.wire===2)link.input=m.inputSeq
+const signed=v=>Number.isFinite(v)?Math.max(-1,Math.min(1,v)):0
 const nextW=heldSlot(m.w)
 const climbLip=m.climbing===true&&Array.isArray(m.climbLip)&&m.climbLip.length===3&&m.climbLip.every(Number.isFinite)?m.climbLip:null
 const climbN=m.climbing===true&&Array.isArray(m.climbN)&&m.climbN.length===2&&m.climbN.every(Number.isFinite)?m.climbN:null
-Object.assign(a,{x:m.x,y:m.y,z:m.z,yaw:m.yaw,pitch:m.pitch,slide,crouch,prone,air:m.air===true,sprint:m.sprint===true,airDash:unit(m.airDash),doubleJump:unit(m.doubleJump),phase:Number.isFinite(m.phase)?m.phase:0,stride:unit(m.stride),climbing:m.climbing===true,climbU:m.climbing===true?unit(m.climbU):0,climbLip,climbN,ads:m.ads===true?1:unit(m.ads),w:nextW===-1||a.owned[nextW]?nextW:a.w})
+Object.assign(a,{moveFwd:signed(m.moveFwd),moveSide:signed(m.moveSide),x:m.x,y:m.y,z:m.z,yaw:m.yaw,pitch:m.pitch,slide,crouch,prone,air:m.air===true,sprint:m.sprint===true,airDash:unit(m.airDash),doubleJump:unit(m.doubleJump),phase:Number.isFinite(m.phase)?m.phase:0,stride:unit(m.stride),climbing:m.climbing===true,climbU:m.climbing===true?unit(m.climbU):0,climbLip,climbN,ads:m.ads===true?1:unit(m.ads),w:nextW===-1||a.owned[nextW]?nextW:a.w})
 if(m.type==='drop'){
  const dw=slotOf(m.dropW)
  if(a.owned[dw]&&(dw!==4||a.grenades>0)){

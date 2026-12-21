@@ -1,4 +1,4 @@
-import {durations} from './arsenal.js'
+import {durations,pickupDuration} from './arsenal.js'
 import * as T from 'three'
 import {FBXLoader} from 'three/examples/jsm/loaders/FBXLoader.js'
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js'
@@ -6,6 +6,7 @@ import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js'
 let sharedClips=null,cachedMale=null,cachedFemale=null,maleStarted=false,femaleStarted=false
 const _p0=new T.Vector3(),_p1=new T.Vector3(),_p2=new T.Vector3()
 const _v1=new T.Vector3(),_v2=new T.Vector3(),_v3=new T.Vector3(),_v4=new T.Vector3()
+const _upPlane=new T.Vector3(),_sidePlane=new T.Vector3()
 const _qParent=new T.Quaternion(),_qDelta=new T.Quaternion(),_qLocal=new T.Quaternion()
 const _basis=new T.Matrix4(),_up=new T.Vector3(0,1,0)
 const _rightPalm=new T.Quaternion().setFromRotationMatrix(_basis.makeBasis(_up,new T.Vector3(0,0,-1),new T.Vector3(-1,0,0)))
@@ -23,8 +24,10 @@ function b64ToBuf(b64){
  for(let i=0;i<len;i++)bytes[i]=bin.charCodeAt(i)
  return bytes.buffer
 }
-// Generic 2-bone IK in world space: works on any Mixamo bone orientation without rest-pose assumptions
-function solveBoneIK(upper,lower,hand,targetWorld,poleWorld){
+// Generic 2-bone IK in world space: works on any Mixamo bone orientation without rest-pose assumptions.
+// Optional minElbowY analytically rotates the elbow around the shoulder->wrist axis to stay above the floor
+// without shifting the wrist away from the weapon grip.
+function solveBoneIK(upper,lower,hand,targetWorld,poleWorld,minElbowY=-Infinity){
  if(!upper||!lower||!hand)return
  upper.parent.updateMatrixWorld(true)
  upper.getWorldPosition(_p0)
@@ -42,6 +45,22 @@ function solveBoneIK(upper,lower,hand,targetWorld,poleWorld){
  if(_v2.lengthSq()<1e-5)_v2.set(0,-1,0)
  _v2.normalize()
  _v3.copy(_p0).addScaledVector(_v1,L1*cosA).addScaledVector(_v2,L1*sinA)
+ if(minElbowY>-1e5&&_v3.y<minElbowY){
+  const R=L1*sinA
+  if(R>1e-4){
+   const uLen=Math.sqrt(Math.max(0,1-_v1.y*_v1.y))
+   if(uLen>1e-4){
+    _upPlane.set(-_v1.x*_v1.y,1-_v1.y*_v1.y,-_v1.z*_v1.y).divideScalar(uLen)
+    _sidePlane.crossVectors(_v1,_upPlane)
+    const sideSign=_v2.dot(_sidePlane)>=0?1:-1
+    const cY=_p0.y+_v1.y*L1*cosA
+    const needUp=T.MathUtils.clamp((minElbowY-cY)/(R*uLen),-1,1)
+    const remainSide=Math.sqrt(Math.max(0,1-needUp*needUp))
+    _v2.copy(_upPlane).multiplyScalar(needUp).addScaledVector(_sidePlane,sideSign*remainSide).normalize()
+    _v3.copy(_p0).addScaledVector(_v1,L1*cosA).addScaledVector(_v2,L1*sinA)
+   }
+  }
+ }
  _v4.copy(_p1).sub(_p0).normalize()
  _v2.copy(_v3).sub(_p0).normalize()
  _qDelta.setFromUnitVectors(_v4,_v2)
@@ -121,10 +140,25 @@ function getSharedClips(){
   SwordCombo:parseClip(pack.swordFinisher,'SwordCombo',true),
   PunchLeft:parseClip(pack.punchLeft,'PunchLeft',true),
   PunchRight:parseClip(pack.punchRight,'PunchRight',true),
-  ThrowGrenade:parseClip(pack.throwGrenade,'ThrowGrenade',true),
-  Pickup:parseClip(pack.pickup,'Pickup',true),
+  StandingThrow:parseClip(pack.standingThrow,'StandingThrow',true),
+  RunAndThrowGrenade:parseClip(pack.runAndThrowGrenade,'RunAndThrowGrenade',true),
+  PickingUp:parseClip(pack.pickingUp,'PickingUp',true),
+  RifleKneelToProne:parseClip(pack.rifleKneelToProne,'RifleKneelToProne',true),
+  ProneRightTurn:parseClip(pack.proneRightTurn,'ProneRightTurn',true),
+  RifleProneToKneel:parseClip(pack.rifleProneToKneel,'RifleProneToKneel',true),
+  ProneLeftTurn:parseClip(pack.proneLeftTurn,'ProneLeftTurn',true),
+  ProneBackwardsStop:parseClip(pack.proneBackwardsStop,'ProneBackwardsStop',true),
+  ProneForwardStop:parseClip(pack.proneForwardStop,'ProneForwardStop',true),
+  StrafeRight:parseClip(pack.strafeRight,'StrafeRight',true),
+  StrafeLeft:parseClip(pack.strafeLeft,'StrafeLeft',true),
+  UnarmedIdle:parseClip(pack.unarmedIdle,'UnarmedIdle',true),
   Climb:parseClip(pack.climb,'Climb',true,52.4),
   FemaleIdle:parseClip(pack.femaleIdle,'Idle',true)
+ }
+ // The shorter source skeleton has a different resting hip height.
+ for(const name of ['UnarmedIdle','StrafeLeft','StrafeRight','ProneLeftTurn','ProneRightTurn','ProneForwardStop','ProneBackwardsStop']){
+  const track=sharedClips[name]?.tracks.find(t=>t.name==='mixamorigHips.position')
+  if(track)for(let i=1;i<track.values.length;i+=3)track.values[i]*=1.12
  }
  return sharedClips
 }
@@ -350,6 +384,8 @@ function buildRigInstance(tpl,wrapName){
   lHand:model.getObjectByName('mixamorigLeftHand'),
   lFoot:model.getObjectByName('mixamorigLeftFoot'),
   rFoot:model.getObjectByName('mixamorigRightFoot'),
+  lLeg:model.getObjectByName('mixamorigLeftLeg'),
+  rLeg:model.getObjectByName('mixamorigRightLeg'),
   lToe:model.getObjectByName('mixamorigLeftToe_End')||model.getObjectByName('mixamorigLeftFoot'),
   rToe:model.getObjectByName('mixamorigRightToe_End')||model.getObjectByName('mixamorigRightFoot')
  }
@@ -359,7 +395,7 @@ function buildRigInstance(tpl,wrapName){
  for(const [name,clip] of Object.entries(tpl.clips)){
   if(!clip||name==='FemaleIdle')continue
   const act=mixer.clipAction(clip)
-  const oneShot=new Set(['Jump','Climb','Reload','ProneReload','SwapPistol','SwapOverShoulder','Slide','GreatSwordSlash','SwordCombo','PunchLeft','PunchRight','ThrowGrenade','Pickup'])
+  const oneShot=new Set(['Jump','Climb','Reload','ProneReload','SwapPistol','SwapOverShoulder','Slide','GreatSwordSlash','SwordCombo','PunchLeft','PunchRight','StandingThrow','RunAndThrowGrenade','PickingUp','RifleKneelToProne','RifleProneToKneel','ProneForwardStop','ProneBackwardsStop'])
   if(oneShot.has(name)){
    act.setLoop(T.LoopOnce,1)
    act.clampWhenFinished=true
@@ -405,6 +441,7 @@ function buildRigInstance(tpl,wrapName){
   axis.copy(center).add(wrist).sub(shoulder)
   const distance=axis.length()
   if(distance>reach)center.addScaledVector(axis,reach/distance-1)
+  else if(distance<.15&&distance>1e-5)center.addScaledVector(axis,.15/distance-1)
  }
  function armLength(arm,fore,hand,shoulder){
   fore.getWorldPosition(axis)
@@ -432,33 +469,102 @@ function buildRigInstance(tpl,wrapName){
  const bladeEuler=new T.Euler()
  let held=-1,raise=0
  let lastAct=0,lastActAge=99
- function update(dt,{moving=false,running=false,sprinting=false,air=false,jumpTrig=false,crouch=0,prone=0,slide=0,weapon=-1,grip=null,backRack=null,root=null,thrusters=null,boots=false,climbing=false,climbU=0,moveFwd=1,moveSide=0,aiming=false,firing=false,reloading=false,swapping=false,pickup=false,action=0,actionAge=0}={}){
+ let lastYaw,turnHold=0,stopHold=0,forward=1,crawling=false,lastProne=0,goingDown=true,turnClip,throwClip
+ const anchor=new T.Vector3(),tip=new T.Vector3(),normal=new T.Vector3(),bend=new T.Quaternion()
+ const planes=[]
+ // Constrain a rigid weapon before solving either arm. Use the face separating
+ // the actor from each nearby box, including the top of a crate underfoot.
+ function obstacles(root,walls){
+  planes.length=0
+  if(!root||!walls)return
+  root.getWorldPosition(anchor)
+  for(const box of walls){
+   if(box.distanceToPoint(anchor)>2.4)continue
+   let face=null,gap=-Infinity,sign=1
+   for(const k of ['x','y','z']){
+    const hi=anchor[k]-box.max[k],lo=box.min[k]-anchor[k]
+    if(Math.max(hi,lo)>gap){gap=Math.max(hi,lo);face=k;sign=hi>lo?1:-1}
+   }
+   if(gap>=0&&gap<1.95)planes.push({face,sign,box})
+  }
+ }
+ function tuck(point,margin){
+  for(const {face,sign,box} of planes){
+   const d=sign*(point[face]-(sign>0?box.max:box.min)[face])
+   if(d>=margin||box.distanceToPoint(point)>Math.max(margin,Math.abs(d))+.01)continue
+   point[face]+=sign*(margin-d)
+  }
+ }
+ function clearBarrel(x,y,z,low=false){
+  if(!planes.length)return
+  const beforeZ=center.z,beforeX=center.x
+  tuck(center,.19)
+  if(low&&(beforeZ!==center.z||beforeX!==center.x))center.y=Math.max(anchor.y-.095,center.y-.105)
+  for(const {face,sign,box} of planes){
+   tip.set(x,y,z).applyQuaternion(worldRot)
+   const gap=sign*(center[face]-(sign>0?box.max:box.min)[face])
+   if(gap+sign*tip[face]>.14)continue
+   goal.copy(tip).add(center)
+   if(!box.intersectsBox(sweep.setFromPoints([center,goal]).expandByScalar(.14)))continue
+   const length=tip.length()
+   normal.copy(tip);normal[face]=0
+   if(face!=='y'&&low){
+    normal.y=Math.max(.055,normal.y)
+    normal[face==='x'?'z':'x']+=.72*length
+   }else if(face!=='y'&&normal.length()<.32*length)normal.y+=.6*length
+   if(normal.lengthSq()<.00001)normal.z=1
+   const along=T.MathUtils.clamp(.14-gap,-length,length)
+   normal.setLength(Math.sqrt(Math.max(0,length*length-along*along)))
+   normal[face]=sign*along
+   bend.setFromUnitVectors(tip.normalize(),normal.normalize())
+   worldRot.premultiply(bend)
+  }
+ }
+ const sweep=new T.Box3()
+ function update(dt,{walls=null,moving=false,running=false,sprinting=false,air=false,jumpTrig=false,crouch=0,prone=0,slide=0,weapon=-1,grip=null,backRack=null,root=null,thrusters=null,boots=false,climbing=false,climbU=0,moveFwd=1,moveSide=0,aiming=false,firing=false,reloading=false,swapping=false,pickup=false,action=0,actionAge=0}={}){
+  obstacles(root,walls)
+  if(actionAge>=durations[action])action=0
+  const yaw=root?.rotation.y||0,dy=yaw-(lastYaw??yaw)
+  lastYaw=yaw
+  const turn=Math.atan2(Math.sin(dy),Math.cos(dy))
+  turnHold=Math.max(0,turnHold-dt);stopHold=Math.max(0,stopHold-dt)
+  if(moving||prone<.9)turnHold=stopHold=0
+  else if(Math.abs(turn)>Math.max(.002,dt*.25)){
+   turnHold=.22;turnClip=turn>0?'ProneLeftTurn':'ProneRightTurn'
+  }else if(crawling)stopHold=.4
+  crawling=prone>.9&&moving
+  if(crawling&&Math.abs(moveFwd)>.1)forward=moveFwd
+  if(Math.abs(prone-lastProne)>1e-6)goingDown=prone>lastProne
+  lastProne=prone
+  const transition=prone>.025&&prone<.975&&!air&&!climbing&&slide<.1
   const actStarted=action>0&&(action!==lastAct||actionAge<lastActAge)
   lastAct=action;lastActAge=actionAge
   const hasProneClip=!!(actions.ProneIdle||actions.ProneForward||actions.ProneReload)
-  const useNativeProne=prone>.35&&hasProneClip
+  const useNativeProne=(transition||prone>.35)&&hasProneClip
   const useNativeSlide=slide>.25&&!!actions.Slide
   // Compensate vertical offset so Mixamo's native prone/slide/crouch animations sit flush on the floor
   wrap.rotation.x=(prone>.05&&!useNativeProne)?-1.48*prone:0
-  if(useNativeProne)wrap.position.set(0,1.32*prone,0)
+  if(useNativeProne)wrap.position.set(0,1.33*prone+.49*crouch,.64*prone)
   else if(prone>.05)wrap.position.set(0,-.26*prone,.62*prone)
   else if(useNativeSlide)wrap.position.set(0,.58*slide,0)
   else wrap.position.set(0,crouch>.05?.49*crouch:0,0)
 
+  const lowStance=crouch>.35||prone>.35||useNativeProne
   let desired='Idle',speedScale=1,restart=false,disableIK=false
   if(climbing&&actions.Climb){
    desired='Climb';disableIK=true
-  }else if(pickup&&actions.Pickup){
-   desired='Pickup';speedScale=1.8;disableIK=true
+  }else if(pickup&&!lowStance&&actions.PickingUp){
+   desired='PickingUp';disableIK=true
   }else if(reloading&&prone>.35&&actions.ProneReload){
    desired='ProneReload';disableIK=true
-  }else if(reloading&&actions.Reload){
+  }else if(reloading&&!lowStance&&actions.Reload){
    desired='Reload';disableIK=true
-  }else if(swapping){
+  }else if(swapping&&!lowStance){
    if(weapon===2&&actions.SwapPistol){desired='SwapPistol';speedScale=1.8;disableIK=true}
    else if(actions.SwapOverShoulder){desired='SwapOverShoulder';speedScale=1.9;disableIK=true}
-  }else if(action===5&&actions.ThrowGrenade){
-   desired='ThrowGrenade';speedScale=1.5;restart=actStarted;disableIK=true
+  }else if(action===5&&actions.StandingThrow&&prone<.35&&slide<.25){
+   if(actStarted||!throwClip)throwClip=moving?'RunAndThrowGrenade':'StandingThrow'
+   desired=throwClip;restart=actStarted;disableIK=true
   }else if(action===6&&actions.PunchLeft){
    desired='PunchLeft';speedScale=1.35;restart=actStarted;disableIK=true
   }else if((action===7||action===8)&&actions.PunchRight){
@@ -471,11 +577,13 @@ function buildRigInstance(tpl,wrapName){
    desired='Jump';restart=true
   }else if(air){
    desired='Jump'
+  }else if(transition){
+   desired=goingDown?'RifleKneelToProne':'RifleProneToKneel'
   }else if(useNativeProne){
-   desired=(moving&&actions.ProneForward)?'ProneForward':'ProneIdle'
-   speedScale=moving?1.15:1.0
-  }else if(firing&&!moving&&crouch<=.35&&((weapon===0||weapon===1)&&actions.FireRifle||weapon===2&&actions.FirePistol)){
-   desired=weapon===2?'FirePistol':'FireRifle'
+   desired=moving?'ProneForward':turnHold?turnClip:stopHold?(forward<0?'ProneBackwardsStop':'ProneForwardStop'):'ProneIdle'
+   speedScale=moving?(forward<0?-1.15:1.15):turnHold?1.45:stopHold?3:1
+  }else if(firing&&!moving&&crouch<=.35&&weapon>=0&&weapon<3&&actions.FireRifle){
+   desired='FireRifle'
   }else if(crouch>.35){
    if(!moving){
     if(weapon===2&&actions.PistolKneelIdle)desired='PistolKneelIdle'
@@ -489,7 +597,10 @@ function buildRigInstance(tpl,wrapName){
     speedScale=running?1.2:1.0
    }
   }else if(moving){
-   if(moveFwd<-.25){
+   if(Math.abs(moveSide)>.65&&Math.abs(moveFwd)<.55&&!sprinting){
+    desired=moveSide<0?'StrafeLeft':'StrafeRight'
+    speedScale=running?1.4:1
+   }else if(moveFwd<-.25){
     if((weapon===0||weapon===1)&&actions.RifleWalkBack)desired='RifleWalkBack'
     else if(moveSide<-.25&&actions.WalkBackLeft)desired='WalkBackLeft'
     else if(moveSide>.25&&actions.WalkBackRight)desired='WalkBackRight'
@@ -506,17 +617,22 @@ function buildRigInstance(tpl,wrapName){
     desired=sprinting?'Run':(running?(actions.Running?'Running':'Run'):'Walking')
    }
   }else{
-   if(weapon===0||weapon===1){
+   if(weapon>=0&&weapon<3){
     if(aiming&&actions.RifleIdle)desired='RifleIdle'
     else if(actions.RifleRelaxIdle)desired='RifleRelaxIdle'
     else if(actions.RifleIdle)desired='RifleIdle'
-   }else if(weapon===2&&actions.PistolIdle)desired='PistolIdle'
-   else desired='Idle'
+   }else desired=(wrapName==='FemaleFBX'||!actions.UnarmedIdle)?'Idle':'UnarmedIdle'
   }
-  play(desired,restart?.07:desired==='Climb'?.08:.14,restart)
+  play(desired,transition?.055:restart?.07:desired==='Climb'?.08:.14,restart)
   const act=actions[current]
   if(act){
-   if(current==='SwordCombo'||current==='GreatSwordSlash'){
+   if(current==='RifleKneelToProne'||current==='RifleProneToKneel'||current==='PickingUp'||current==='RunAndThrowGrenade'||current==='StandingThrow'){
+    // Sample gameplay time directly so a late packet starts mid-gesture.
+    const phase=current==='RifleKneelToProne'?prone:current==='RifleProneToKneel'?1-prone:
+     current==='PickingUp'?.56*(1-pickup/pickupDuration):actionAge/durations[5]
+    act.timeScale=0
+    act.time=T.MathUtils.clamp(phase,0,.9999)*act.getClip().duration
+   }else if(current==='SwordCombo'||current==='GreatSwordSlash'){
     const [a,b]=swordFrames[action]
     const t=T.MathUtils.clamp(actionAge/durations[action],0,1)
     act.timeScale=0
@@ -530,17 +646,46 @@ function buildRigInstance(tpl,wrapName){
   }
   mixer.update(Math.min(.05,Math.max(0,dt)))
   // Dynamic AAA foot-sole grounding when crouching so feet NEVER sink into the floor on any Mixamo crouch clip
-  if(!air&&!climbing&&crouch>.05&&prone<=.35&&slide<=.25&&root&&bones.lToe&&bones.rToe){
+  if(!air&&!climbing&&(crouch>.05||transition||current==='StandingThrow'||current.startsWith('Strafe')||current==='UnarmedIdle')&&prone<=.975&&slide<=.25&&root&&bones.lToe&&bones.rToe){
    root.updateMatrixWorld(true)
    bones.lToe.getWorldPosition(_footPos);root.worldToLocal(_footPos);const ly=_footPos.y
    bones.rToe.getWorldPosition(_footPos);root.worldToLocal(_footPos);const ry=_footPos.y
-   const minToeY=Math.min(ly,ry),floorY=-1.622+.49*crouch
+   const minToeY=Math.min(ly,ry),floorY=-1.622+.49*crouch+1.38*prone
    if(minToeY<floorY){wrap.position.y+=floorY-minToeY;wrap.updateMatrixWorld(true)}
   }
+  // Keep prone body flush on the floor; only apply a tiny safety lift if the shorter rig dips below floor
+  const floorLocalY=-1.622+.49*crouch+1.38*prone
+  if(!air&&!climbing&&useNativeProne&&root){
+   root.updateMatrixWorld(true)
+   let lift=0
+   const checkMin=(bone,clearance)=>{
+    if(!bone)return
+    bone.getWorldPosition(_footPos);root.worldToLocal(_footPos)
+    const need=floorLocalY+clearance-_footPos.y
+    if(need>lift)lift=need
+   }
+   checkMin(bones.lToe,0);checkMin(bones.rToe,0)
+   checkMin(bones.lLeg,.012);checkMin(bones.rLeg,.012)
+   if(weapon<0||disableIK){
+    checkMin(bones.lFore,.045);checkMin(bones.rFore,.045)
+   }
+   if(lift>0){wrap.position.y+=Math.min(lift,.11);wrap.updateMatrixWorld(true)}
+  }
+  let floorWorldY=-Infinity
+  if(!air&&!climbing&&prone>.05&&root){
+   _footPos.set(0,floorLocalY,0);root.localToWorld(_footPos);floorWorldY=_footPos.y
+  }
+  const minElbowY=floorWorldY>-1e5?floorWorldY+.068:-Infinity
   if(current==='Slide'&&chest&&root&&weapon>=0)braceSlide(root,slide)
   if(!climbing&&action!==5&&(slide>.01||grip?.visible&&(swapping||reloading||pickup)))disableIK=false
   const releaseSupport=reloading&&slide<=.01
-  if(weapon===4&&action===5&&grip?.visible&&bones.rHand){
+  if(weapon===4&&action===5&&disableIK&&grip?.visible&&bones.rHand){
+   root.updateWorldMatrix(true,true)
+   bones.rHand.getWorldPosition(goal);tip.copy(goal);tuck(goal,.18)
+   if(!goal.equals(tip)){
+    bones.rFore.getWorldPosition(_rPole)
+    solveBoneIK(bones.rArm,bones.rFore,bones.rHand,goal,_rPole,minElbowY)
+   }
    bones.rHand.getWorldQuaternion(worldRot).multiply(parentRot.copy(_rightPalm).invert())
    bones.rHand.getWorldPosition(center)
    grip.position.copy(center).add(axis.set(-.058,.008,-.081).applyQuaternion(worldRot))
@@ -549,7 +694,7 @@ function buildRigInstance(tpl,wrapName){
    grip.quaternion.copy(parentRot).invert().multiply(worldRot)
   }
   if(disableIK||weapon<0||weapon>3){
-   if(bones.rHand&&rHandRest)bones.rHand.quaternion.copy(rHandRest)
+   if(bones.rHand&&rHandRest&&action!==5)bones.rHand.quaternion.copy(rHandRest)
    if(bones.lHand&&lHandRest)bones.lHand.quaternion.copy(lHandRest)
   }
   if(disableIK||weapon<0||weapon>=3)held=-1
@@ -576,13 +721,23 @@ function buildRigInstance(tpl,wrapName){
     // Anchor to the animated shoulders, never the previous frame's grip.
     root.getWorldQuaternion(parentRot)
     center.lerpVectors(left,right,.5)
-    offset.set(.078-.052*raise+.026*sprint,-.21+.193*raise-.015*sprint+.084*slide*(1-raise),
+    offset.set(.078-.052*raise+.026*sprint+.065*slide*raise,-.21+.193*raise-.064*slide*raise-.015*sprint+.084*slide*(1-raise)+.165*prone*(1-raise),
      (pistol?-.412-.145*raise:-.294-.022*raise)+.044*sprint+.028*recoil)
+    // Fold the elbows slightly to keep the short grip close to the chest.
+    if(pistol){
+     const ready=grip.userData.lowReady||0
+     offset.x-=.038*ready;offset.y+=.04*ready;offset.z+=.058*ready
+    }
     // Pivot the raised arms with pitch instead of rotating the stock through the face.
     const tilt=Math.asin(T.MathUtils.clamp(axis.set(0,0,-1).applyQuaternion(carryRotation).y,-1,1))
     offset.applyAxisAngle(axis.set(1,0,0),tilt*raise*.88)
+    if(pickup){
+     const dip=Math.sin(Math.PI*T.MathUtils.clamp(1-pickup/pickupDuration,0,1))
+     offset.x+=.145*dip;offset.y-=.1*dip;offset.z-=.06*dip
+    }
     center.add(offset.applyQuaternion(parentRot))
     const gy=pistol?-.098:-.105,gz=pistol?.022:.072
+    const minGunHandY=floorWorldY>-1e5?floorWorldY+.088:-Infinity
     for(let pass=0;pass<(aimTarget?2:1);pass++){
      if(aimTarget){
       goal.copy(center).sub(axis.set(0,gy,gz).applyQuaternion(worldRot))
@@ -590,6 +745,10 @@ function buildRigInstance(tpl,wrapName){
       grip.parent.getWorldQuaternion(parentRot)
       grip.quaternion.copy(parentRot).invert().multiply(worldRot)
      }
+     const muzzle=slot?.userData.muzzle
+     clearBarrel(muzzle?.[0]||0,(muzzle?.[1]||0)-gy,(muzzle?.[2]??(pistol?-.26:-.72))-gz,prone>.5)
+     grip.parent.getWorldQuaternion(parentRot)
+     grip.quaternion.copy(parentRot).invert().multiply(worldRot)
      _rTarget.set(.039,.004,.083).applyQuaternion(worldRot)
      if(pistol)_lTarget.set(-.043,-.015,.066)
      else{
@@ -598,22 +757,30 @@ function buildRigInstance(tpl,wrapName){
       _lTarget.x-=.075;_lTarget.y-=gy+.028;_lTarget.z+=.028-gz
      }
      _lTarget.applyQuaternion(worldRot)
+     if(minGunHandY>-1e5){
+      const lowHandY=Math.min(center.y+_rTarget.y,center.y+_lTarget.y)
+      if(lowHandY<minGunHandY)center.y+=minGunHandY-lowHandY
+     }
      // Project the carry point into the common reach of both arms.
      for(let i=0;i<3;i++){
       limitReach(right,_rTarget,reachR)
       limitReach(left,_lTarget,reachL)
+      if(minGunHandY>-1e5){
+       const lowHandY=Math.min(center.y+_rTarget.y,center.y+_lTarget.y)
+       if(lowHandY<minGunHandY)center.y+=minGunHandY-lowHandY
+      }
      }
     }
     grip.position.copy(center).sub(axis.set(0,gy,gz).applyQuaternion(worldRot))
     grip.parent.worldToLocal(grip.position)
     _rTarget.add(center);_lTarget.add(center)
     root.getWorldQuaternion(parentRot)
-    _rPole.set(.24,-.42,.095).applyQuaternion(parentRot).add(right)
-    _lPole.set(-.13,-.46,.045).applyQuaternion(parentRot).add(left)
-    solveBoneIK(bones.rArm,bones.rFore,bones.rHand,_rTarget,_rPole)
+    _rPole.set(.24+.30*prone,-.42+.46*prone,.095-.035*prone).applyQuaternion(parentRot).add(right)
+    _lPole.set(-.13-.38*prone,-.46+.50*prone,.045-.02*prone).applyQuaternion(parentRot).add(left)
+    solveBoneIK(bones.rArm,bones.rFore,bones.rHand,_rTarget,_rPole,minElbowY)
     seat(bones.rHand,_rightPalm)
     if(!releaseSupport){
-     solveBoneIK(bones.lArm,bones.lFore,bones.lHand,_lTarget,_lPole)
+     solveBoneIK(bones.lArm,bones.lFore,bones.lHand,_lTarget,_lPole,minElbowY)
      seat(bones.lHand,pistol?_brace:_leftPalm)
     }
    }else if(weapon===3&&bones.rHand&&bones.lHand){
@@ -637,38 +804,72 @@ function buildRigInstance(tpl,wrapName){
     parentRot.invert()
     const weight=swing?T.MathUtils.smoothstep(t,0,.18)*(1-T.MathUtils.smoothstep(t,.78,1)):0
     offset.x=T.MathUtils.lerp(.105,T.MathUtils.clamp(offset.x,-.32,.32),weight)
-    offset.y=T.MathUtils.lerp(-.218+.08*slide,T.MathUtils.clamp(offset.y,-.32,.30),weight)
+    offset.y=T.MathUtils.lerp(-.218+.08*slide+.22*prone,T.MathUtils.clamp(offset.y,-.32,.30),weight)
     offset.z=T.MathUtils.lerp(-.399,T.MathUtils.clamp(offset.z-.155,-.55,-.28),weight)
     center.add(offset.applyQuaternion(parentRot))
+    clearBarrel(0,-hiltY,-1.05,prone>.5)
     _rTarget.set(.032,.083,upper-mid).applyQuaternion(worldRot)
     _lTarget.set(-.032,.083,lower-mid).applyQuaternion(worldRot)
-    for(let i=0;i<6;i++){
+    const minSwordHandY=floorWorldY>-1e5?floorWorldY+.095:-Infinity
+    for(let i=0;i<12;i++){
+     if(minSwordHandY>-1e5){
+      const lowHandY=Math.min(center.y+_rTarget.y,center.y+_lTarget.y)
+      if(lowHandY<minSwordHandY)center.y+=minSwordHandY-lowHandY
+     }
      limitReach(right,_rTarget,reachR)
      limitReach(left,_lTarget,reachL)
+    }
+    if(minSwordHandY>-1e5){
+     const lowHandY=Math.min(center.y+_rTarget.y,center.y+_lTarget.y)
+     if(lowHandY<minSwordHandY)center.y+=minSwordHandY-lowHandY
     }
     grip.position.copy(center).sub(axis.set(0,hiltY,mid).applyQuaternion(worldRot))
     grip.parent.worldToLocal(grip.position)
     _rTarget.add(center);_lTarget.add(center)
-    _rPole.set(.31,-.42,.12).applyQuaternion(parentRot).add(right)
-    _lPole.set(-.31,-.42,.12).applyQuaternion(parentRot).add(left)
+    _rPole.set(.31+.25*prone,-.42+.46*prone,.12).applyQuaternion(parentRot).add(right)
+    _lPole.set(-.31-.25*prone,-.42+.46*prone,.12).applyQuaternion(parentRot).add(left)
     grip.parent.getWorldQuaternion(parentRot)
     grip.quaternion.copy(parentRot).invert().multiply(worldRot)
-    solveBoneIK(bones.rArm,bones.rFore,bones.rHand,_rTarget,_rPole)
-    solveBoneIK(bones.lArm,bones.lFore,bones.lHand,_lTarget,_lPole)
+    solveBoneIK(bones.rArm,bones.rFore,bones.rHand,_rTarget,_rPole,minElbowY)
+    solveBoneIK(bones.lArm,bones.lFore,bones.lHand,_lTarget,_lPole,minElbowY)
     seat(bones.rHand,swordRight);seat(bones.lHand,swordLeft)
    }else if(weapon===4&&bones.rHand){
     // A grenade stays in the closed right palm until release.
     bones.rArm.getWorldPosition(right)
     root.getWorldQuaternion(worldRot)
-    _rTarget.set(.034,-.15,-.305).applyQuaternion(worldRot).add(right)
-    _rPole.set(.28,-.5,.12).applyQuaternion(worldRot).add(right)
-    solveBoneIK(bones.rArm,bones.rFore,bones.rHand,_rTarget,_rPole)
+    _rTarget.set(.034,-.15+.16*prone,-.305).applyQuaternion(worldRot).add(right)
+    if(floorWorldY>-1e5&&_rTarget.y<floorWorldY+.095)_rTarget.y=floorWorldY+.095
+    tuck(_rTarget,.18)
+    _rPole.set(.28+.25*prone,-.5+.54*prone,.12).applyQuaternion(worldRot).add(right)
+    solveBoneIK(bones.rArm,bones.rFore,bones.rHand,_rTarget,_rPole,minElbowY)
     seat(bones.rHand,_rightPalm)
     bones.rHand.getWorldPosition(center)
     grip.position.copy(center).add(axis.set(-.058,.008,-.081).applyQuaternion(worldRot))
     grip.parent.worldToLocal(grip.position)
     grip.parent.getWorldQuaternion(parentRot)
     grip.quaternion.copy(parentRot).invert().multiply(worldRot)
+   }
+  }
+  // Keep any non-IK arm (unarmed prone, reload, grenade left arm) above the floor without lifting the torso off the ground
+  if((floorWorldY>-1e5||planes.length)&&!disableIK&&!climbing&&root){
+   const liftFreeArm=(arm,fore,hand,side)=>{
+    if(!arm||!fore||!hand)return
+    fore.getWorldPosition(_footPos);const fy=_footPos.y
+    hand.getWorldPosition(goal);const hy=goal.y
+    const minH=floorWorldY+.055
+    tip.copy(goal);tuck(goal,.12)
+    if(fy>=minElbowY&&hy>=minH&&tip.equals(goal))return
+    if(hy<minH)goal.y=minH
+    arm.getWorldPosition(axis)
+    root.getWorldQuaternion(parentRot)
+    _lPole.set(side*.52,.08,.04).applyQuaternion(parentRot).add(axis)
+    solveBoneIK(arm,fore,hand,goal,_lPole,minElbowY)
+   }
+   if(weapon<0){
+    liftFreeArm(bones.lArm,bones.lFore,bones.lHand,-1)
+    liftFreeArm(bones.rArm,bones.rFore,bones.rHand,1)
+   }else if(weapon===4||(weapon<3&&releaseSupport)){
+    liftFreeArm(bones.lArm,bones.lFore,bones.lHand,-1)
    }
   }
 

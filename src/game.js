@@ -1,3 +1,5 @@
+import {bodyHitParts} from './avatar.js'
+import {encodeMove,decodeState,playout} from './wire.js'
 import {projectileCount,isBarret,barretDamage,mags,refill,durations,pickupDuration,slotOf,heldSlot,startOwned,startWeapon,maps,reach,throwFrag,advanceFrag,blastPower,gesture} from './arsenal.js'
 import {samplePose} from './timeline.js'
 import {obs,rubber,metal,pearl,brass,red,teal,armor,weave,luminous,piece,plate,beam,shell,forge,makeClimbArms,sentinel,pose,battlePose,lowerBy,bootVfx} from './avatar.js'
@@ -1659,7 +1661,7 @@ function updateCamera(dt){
  const camAds=freeBody?0:ads
  if(cfg.camera===1&&camAds<1&&!dotSight()&&!(camAds>=.46&&hasOptic())){
   const zScale=freeBody?bodyZoom:1
-  const offset=V(.58*zScale,.22*zScale,2.82*zScale).multiplyScalar(1-ease(camAds)).applyQuaternion(cam.quaternion)
+  const offset=V((.58+.13*prone)*zScale,(.22+.4*prone)*zScale,(2.82+.65*prone)*zScale).multiplyScalar(1-ease(camAds)).applyQuaternion(cam.quaternion)
   let range=offset.length()
   offset.normalize()
   sight.set(p,offset)
@@ -1668,7 +1670,7 @@ function updateCamera(dt){
    if(sight.ray.intersectBox(box,sightPoint))range=Math.min(range,p.distanceTo(sightPoint))
   }
   followDistance=Math.min(range,followDistance+(range-followDistance)*(1-Math.exp(-14*dt)))
-  if(followDistance>(freeBody?.42:.64)){
+  if(followDistance>(freeBody?.42:.64+.74*prone)){
    follow.position.copy(p).addScaledVector(offset,followDistance)
    follow.quaternion.copy(cam.quaternion)
    follow.aspect=cam.aspect;follow.fov=cam.fov;follow.updateProjectionMatrix()
@@ -1700,14 +1702,8 @@ function updateCamera(dt){
    if(avatar.fbx){
     const moving=bob>.06
     const walking=!!(keys.AltLeft||keys.AltRight)||aim||crouch>.3||(touch&&Math.hypot(axisX,axisZ)<.62)
-    const inX=touch&&Math.hypot(axisX,axisZ)>.08?axisX:(+!!keys.KeyD)-(+!!keys.KeyA)
-    const inZ=touch&&Math.hypot(axisX,axisZ)>.08?axisZ:(+!!keys.KeyS)-(+!!keys.KeyW)
-    const mv=V(inX,0,inZ).applyAxisAngle(V(0,1,0),yaw)
-    if(!mv.lengthSq()&&autoRun)mv.set(-Math.sin(freeBody?bodyYaw:yaw),0,-Math.cos(freeBody?bodyYaw:yaw))
-    else if(mv.lengthSq())mv.normalize()
-    const moveFwd=mv.x*-Math.sin(bodyYaw)+mv.z*-Math.cos(bodyYaw)
-    const moveSide=mv.x*Math.cos(bodyYaw)+mv.z*-Math.sin(bodyYaw)
-    avatar.fbx.update(dt,{moving,running:moving&&!walking,sprinting:!!avatar.sprint,air:!grounded,jumpTrig:jumpAnimTrigger,crouch,prone,slide:slidePose,weapon,grip:avatar.grip,backRack:avatar.backRack,root:avatar.root,thrusters:avatar.thrusters,boots:hasBoots,climbing:!!climb,climbU:climb?clamp(climb.time/climb.duration,0,1):0,moveFwd,moveSide,aiming:aim||ads>.1||shoot||firePose>.2,firing:shoot||kick>.05,reloading:reload>0,swapping:sw>0,pickup:pickup>0,action,actionAge})
+    const {moveFwd,moveSide}=motionAxes()
+    avatar.fbx.update(dt,{walls:mapWalls,moving,running:moving&&!walking,sprinting:!!avatar.sprint,air:!grounded,jumpTrig:jumpAnimTrigger,crouch,prone,slide:slidePose,weapon,grip:avatar.grip,backRack:avatar.backRack,root:avatar.root,thrusters:avatar.thrusters,boots:hasBoots,climbing:!!climb,climbU:climb?clamp(climb.time/climb.duration,0,1):0,moveFwd,moveSide,aiming:aim||ads>.1||shoot||firePose>.2,firing:shoot||kick>.05,reloading:reload>0,swapping:sw>0,pickup,action,actionAge})
     jumpAnimTrigger=false
    }
    updateSlashArc(avatar.slashArc,weapon,action,actionAge,false)
@@ -2890,7 +2886,7 @@ if(v.length()&&grounded&&boost<=0){walk+=dt*11;if((step-=dt)<0){step=.32;sound(9
 updateFocus(dt)
 pitch=clamp(pitch,-1.36,1.36)
 let arc=climb?Math.sin(pi*climb.time/climb.duration):0
-let pkDip=pickup>0?Math.sin(pi*clamp(1-pickup/pickupDuration,0,1)):0
+let pkDip=pickup>0&&crouch<=.35&&prone<=.35?Math.sin(pi*clamp(1-pickup/pickupDuration,0,1)):0
 const viewAds=freeBody?0:ads
 cam.rotation.set(pitch+recoil-arc*.47-pkDip*.06-.036*Math.sin(landing*15)+focusX*ease(viewAds),yaw+focusY*ease(viewAds),arc*.032-slidePose*slideLean*.062*(1-viewAds*.84),'YXZ');cam.fov=cameraFov(cfg.camera===1?68:74,viewAds)+slidePose*(3+.43*slideSpeed)*(1-viewAds);cam.updateProjectionMatrix()
 bob+=(Number(v.length()>0&&grounded&&boost<=0)-bob)*(1-Math.exp(-dt*12))
@@ -2905,7 +2901,7 @@ if(autoRun&&weapon>=0&&weapon<3&&!aim&&!shoot&&!climb&&!crouch&&!prone&&reload<=
  hands.rotation.x+=.74*sr;hands.rotation.y-=.18*sr;hands.rotation.z-=.14*sr
  hands.position.x+=.07*sr;hands.position.y+=.06*sr
 }
-if(pickup>0){
+if(pickup>0&&crouch<=.35&&prone<=.35){
  hands.position.y-=pkDip*.26;hands.position.z-=pkDip*.12
  hands.rotation.x-=pkDip*.48;hands.rotation.z+=pkDip*.32
 }else if(reload>0||sw>0){
@@ -2976,6 +2972,7 @@ function openWssRelay(onMsg,onReady,onFail){
  const brokers=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt']
  let idx=0,ws=null,ping=0,wait=0,closed=false,ready=false,pid=1
  const ctrl={
+  get bufferedAmount(){return ws?.bufferedAmount||0},
   sub:topic=>{if(ws?.readyState===1)ws.send(_mqttPkt(0x82,[(pid>>8)&255,pid++&255,..._mqttStr(topic),0]))},
   pub:(topic,msg)=>{if(ws?.readyState===1)ws.send(_mqttPkt(0x30,[..._mqttStr(topic),..._enc.encode(msg)]))},
   close:()=>{closed=true;clearInterval(ping);clearTimeout(wait);try{ws?.close()}catch{}}
@@ -3045,16 +3042,16 @@ function webSocketBridge(){
   guests.clear()
   shutdown()
  }
- const ws={readyState:0,close:closeAll,send:null}
+ const ws={get bufferedAmount(){return hosting?0:relay?.bufferedAmount||0},readyState:0,close:closeAll,send:null}
  const fail=reason=>{if(socket===ws){leave(reason);networkMenu();$('tip').textContent=reason}}
  roomTimer=setTimeout(()=>fail('Không kết nối được. Kiểm tra mã phòng hoặc thử mạng khác.'),22000)
  function connectLocal(push){
   ws.readyState=1;ws.send=push
   ws.onopen()
  }
- function listen(handler,send,close){
+ function listen(handler,send,close,remote=false){
   const events={}
-  const channel={readyState:1,bufferedAmount:0,on:(k,f)=>events[k]=f,send,close}
+  const channel={readyState:1,get bufferedAmount(){return remote?relay?.bufferedAmount||0:0},on:(k,f)=>events[k]=f,send,close}
   handler(channel)
   return {input:s=>{if(typeof s==='string'&&s.length<4096)events.message?.(s)},close:()=>{channel.readyState=3;events.close?.()}}
  }
@@ -3071,7 +3068,7 @@ function webSocketBridge(){
    }
    let g=guests.get(gcid)
    if(!g){
-    const remote=listen(accept,s=>relay?.pub(prefix+'/s/'+gcid,s),()=>{relay?.pub(prefix+'/s/'+gcid,'__full__');guests.delete(gcid)})
+    const remote=listen(accept,s=>relay?.pub(prefix+'/s/'+gcid,s),()=>{relay?.pub(prefix+'/s/'+gcid,'__full__');guests.delete(gcid)},true)
     g={remote,lastSeen:Date.now()}
     guests.set(gcid,g)
    }
@@ -3274,10 +3271,13 @@ $('leave').onclick=()=>leave()
 async function joinMatch(fromQR=false){
 if(lan)return
 if(!touch||navigator.userActivation?.isActive)enableAudio()
-frames.length=0;displayed=null;previousView=null;netOffset=null;training=trace=false;lan=true;life=me=0;online=false;roster=[];winner='';resetIn=respawn=0
+frames.length=0;displayed=null;previousView=null;clockSync=playout();inputSeq=netTime=0;wire=1;training=trace=false;lan=true;life=me=0;online=false;roster=[];winner='';resetIn=respawn=0
 let ws=socket=webRoom?webSocketBridge():new WebSocket('ws://'+location.host)
-ws.onopen=()=>ws.send(JSON.stringify({type:'join',name:$('nickname').value,load:cfg.load,primary:cfg.primary,map:cfg.map}))
-ws.onmessage=e=>{if(ws===socket)receive(JSON.parse(e.data))}
+ws.onopen=()=>ws.send(JSON.stringify({type:'join',wire:2,name:$('nickname').value,load:cfg.load,primary:cfg.primary,map:cfg.map}))
+ws.onmessage=e=>{if(ws!==socket)return
+let m
+try{m=decodeState(JSON.parse(e.data))}catch{return}
+if(m)receive(m)}
 ws.onclose=e=>{if(ws===socket)leave(e.code===4001?'Phòng đã đủ 8 người.':'Đã ngắt kết nối với phòng LAN.')}
 try{await engage()}catch{}
 if(mode!=='play')start()
@@ -3288,25 +3288,19 @@ for(let b of peers.values())scene.remove(b.body,b.shade)
 peers.clear();mode='menu';if(document.pointerLockElement)document.exitPointerLock?.();goHome();$('tip').textContent=msg
 }
 const frames=[]
-let displayed=null,previousView=null,netOffset=null
+let displayed=null,previousView=null,clockSync=playout(),wire=1,inputSeq=0
 function queueFrame(m){
  const last=frames.at(-1)
- if(last&&last.seq>=m.seq)return
- const rx=performance.now()
- m.received=rx
- const sampleOff=rx-m.at
- netOffset=netOffset===null?sampleOff:netOffset+(sampleOff-netOffset)*(sampleOff<netOffset?.22:.04)
+ if(last&&(last.seq>=m.seq||m.at<last.at))return false
+ clockSync.push(m.at,performance.now())
  frames.push(m)
  if(frames.length>24)frames.shift()
+ return true
 }
 function presentFrame(dt=.016){
  const last=frames.at(-1)
  if(!last)return
- // Adaptive AAA jitter buffer: 115ms on Internet WSS relay, 42ms on local LAN
- const now=performance.now()
- const bufMs=webRoom?115:42
- const offset=netOffset??(last.received-last.at)
- const time=Math.min(last.at,now-offset-bufMs)
+ const time=clockSync.time(performance.now(),last.at,webRoom)
  let i=frames.findIndex(f=>f.at>=time)
  if(i<0)i=frames.length-1
  const hi=frames[i],lo=frames[Math.max(0,i-1)]
@@ -3321,18 +3315,9 @@ function presentFrame(dt=.016){
 }
 function showPeer(b,a,dt=.016){
  const pos=b.body.position
- const snap=!b._placed||b.life!==a.life||pos.distanceToSquared(V(a.x,a.y,a.z))>20
- if(snap){
-  pos.set(a.x,a.y,a.z)
-  b.body.rotation.y=a.yaw
-  b._placed=true
- }else{
-  const kPos=1-Math.exp(-dt*(webRoom?18:28))
-  const kRot=1-Math.exp(-dt*(webRoom?16:26))
-  pos.x+=(a.x-pos.x)*kPos;pos.y+=(a.y-pos.y)*kPos;pos.z+=(a.z-pos.z)*kPos
-  const dy=Math.atan2(Math.sin(a.yaw-b.body.rotation.y),Math.cos(a.yaw-b.body.rotation.y))
-  b.body.rotation.y+=dy*kRot
- }
+ // This pose also supplies the server's rewind cursor. Don't filter it twice.
+ pos.set(a.x,a.y,a.z)
+ b.body.rotation.y=a.yaw
  b.shade.position.set(pos.x,support(pos)+.014,pos.z)
  b.body.visible=b.shade.visible=!!a.hp
  if(a.hp)motionSound(b,a)
@@ -3351,7 +3336,7 @@ function showPeer(b,a,dt=.016){
  if(b.fbx){
   const moving=(a.stride||0)>.06
   const running=moving&&!a.ads&&!(a.crouch>.3)&&(a.stride||0)>.45
-  b.fbx.update(dt,{moving,running,sprinting:!!a.sprint,air:!!a.air,jumpTrig:!!a.air&&!b._wasAir,crouch:a.crouch||0,prone:a.prone||0,slide:a.slide||0,weapon:a.w,grip:b.grip,backRack:b.backRack,root:b.root,thrusters:b.thrusters,boots:!!a.boots,climbing:!!a.climbing,climbU:a.climbU||0,aiming:(a.ads||0)>.1||(a.blast||0)>0,firing:(a.blast||0)>.01,reloading:(a.reload||0)>0,swapping:(a.sw||0)>0,pickup:(a.pk||0)>0,action:a.action||0,actionAge:a.actionAge||0})
+  b.fbx.update(dt,{walls:mapWalls,moveSide:a.moveSide||0,moveFwd:a.moveFwd??1,moving,running,sprinting:!!a.sprint,air:!!a.air,jumpTrig:!!a.air&&!b._wasAir,crouch:a.crouch||0,prone:a.prone||0,slide:a.slide||0,weapon:a.w,grip:b.grip,backRack:b.backRack,root:b.root,thrusters:b.thrusters,boots:!!a.boots,climbing:!!a.climbing,climbU:a.climbU||0,aiming:(a.ads||0)>.1||(a.blast||0)>0,firing:(a.blast||0)>.01,reloading:(a.reload||0)>0,swapping:(a.sw||0)>0,pickup:a.pk||0,action:a.action||0,actionAge:a.actionAge||0})
   b._wasAir=!!a.air
  }
  updateSlashArc(b.slashArc,a.w,a.action,a.actionAge,false)
@@ -3362,32 +3347,29 @@ function shotView(){
  return {view:displayed||null,aim:aim.toArray(),x:p.x,y:p.y,z:p.z,yaw:freeBody?bodyYaw:yaw,pitch:cam.rotation.x,crouch,prone,phase:walk,stride:bob,air:!grounded,slide:slidePose}
 }
 
+function motionAxes(){
+    const inX=touch&&Math.hypot(axisX,axisZ)>.08?axisX:(+!!keys.KeyD)-(+!!keys.KeyA)
+    const inZ=touch&&Math.hypot(axisX,axisZ)>.08?axisZ:(+!!keys.KeyS)-(+!!keys.KeyW)
+    const mv=V(inX,0,inZ).applyAxisAngle(V(0,1,0),yaw)
+    if(!mv.lengthSq()&&autoRun)mv.set(-Math.sin(freeBody?bodyYaw:yaw),0,-Math.cos(freeBody?bodyYaw:yaw))
+    else if(mv.lengthSq())mv.normalize()
+    const moveFwd=mv.x*-Math.sin(bodyYaw)+mv.z*-Math.cos(bodyYaw)
+    const moveSide=mv.x*Math.cos(bodyYaw)+mv.z*-Math.sin(bodyYaw)
+    return {moveFwd,moveSide}
+}
 function transmit(type,extra={}){
 if(!online||socket?.readyState!==1||!hp||winner)return
-socket.send(JSON.stringify({type,action,life,x:p.x,y:p.y,z:p.z,yaw:(type==='fire'&&!freeBody)?yaw:bodyYaw,freeBody,sprint:autoRun&&bob>.1&&!aim&&!shoot&&!crouch&&!prone,boots:hasBoots,airDash:Math.round(clamp(airDashTime/.38,0,1)*100)/100,doubleJump:Math.round(clamp(airJumpFx/.32,0,1)*100)/100,pitch:cam.rotation.x,w:weapon,crouch,prone,phase:walk,stride:bob,air:!grounded,slide:slidePose,climbing:!!climb,climbU:climb?Math.round(clamp(climb.time/climb.duration,0,1)*100)/100:0,climbLip:climb?[Math.round(climb.lip.x*100)/100,Math.round(climb.lip.y*100)/100,Math.round(climb.lip.z*100)/100]:null,climbN:climb?[climb.normal.x,climb.normal.z]:null,ads:Math.round(ads*100)/100,sw:Math.max(0,Math.round(sw*1000)/1000),pk:Math.max(0,Math.round(pickup*1000)/1000),reload:Math.max(0,reload),...(type==='fire'?shotView():{}),...extra}))
+if(type==='move'&&socket.bufferedAmount>8192)return
+const packet={type,inputSeq:++inputSeq,...motionAxes(),action,life,x:p.x,y:p.y,z:p.z,yaw:(type==='fire'&&!freeBody)?yaw:bodyYaw,freeBody,sprint:autoRun&&bob>.1&&!aim&&!shoot&&!crouch&&!prone,boots:hasBoots,airDash:Math.round(clamp(airDashTime/.38,0,1)*100)/100,doubleJump:Math.round(clamp(airJumpFx/.32,0,1)*100)/100,pitch:cam.rotation.x,w:weapon,crouch,prone,phase:walk,stride:bob,air:!grounded,slide:slidePose,climbing:!!climb,climbU:climb?Math.round(clamp(climb.time/climb.duration,0,1)*100)/100:0,climbLip:climb?[Math.round(climb.lip.x*100)/100,Math.round(climb.lip.y*100)/100,Math.round(climb.lip.z*100)/100]:null,climbN:climb?[climb.normal.x,climb.normal.z]:null,ads:Math.round(ads*100)/100,sw:Math.max(0,Math.round(sw*1000)/1000),pk:Math.max(0,Math.round(pickup*1000)/1000),reload:Math.max(0,reload),...(type==='fire'?shotView():{}),...extra}
+socket.send(JSON.stringify(wire===2&&type==='move'?encodeMove(packet):packet))
 }
-const peerHitMat=new T.MeshBasicMaterial({visible:false})
-const peerHitGeoHead=new T.BoxGeometry(.34,.36,.34)
-const peerHitGeoTorso=new T.BoxGeometry(.54,.76,.34)
-const peerHitGeoLegs=new T.BoxGeometry(.50,.82,.36)
 function soldier(a){
 let suitId=a.load?.[0]||0,suit=suitFrom(a.load||[0,0,0]),g=suit.root
 g.traverse(c=>{if(c.isMesh){c.castShadow=false;c.receiveShadow=false}})
 scene.add(g)
 const flare=group(suit.grip,0,.02,-.64)
 const flareJet=makeJet(suit.grip);flareJet.position.set(0,.02,-.64);flareJet.material.color.setHex(vfxFor(suitId).muzzle)
-// AAA Performance: NEVER raycast 50k-tri FBX SkinnedMesh on CPU (103ms/frame -> 0.015ms/frame = 6500x faster!)
-const armorParts=[]
-if(suit.fbx){
- const hbHead=new T.Mesh(peerHitGeoHead,peerHitMat);hbHead.position.set(0,.02,0);suit.helm.add(hbHead)
- const hbTorso=new T.Mesh(peerHitGeoTorso,peerHitMat);hbTorso.position.set(0,.42,0);suit.torso.add(hbTorso)
- const hbLegs=new T.Mesh(peerHitGeoLegs,peerHitMat);hbLegs.position.set(0,-1.18,0);suit.root.add(hbLegs)
- armorParts.push(hbHead,hbTorso,hbLegs)
-}else{
- for(const node of [suit.helm,suit.torso,suit.armL,suit.armR,suit.forearmL,suit.forearmR,...suit.legs,...suit.knees]){
-  if(node)for(const c of node.children)if(c.isMesh)armorParts.push(c)
- }
-}
+const armorParts=bodyHitParts(suit)
 flare.visible=false;g.position.set(a.x,a.y,a.z)
 return {...suit,suit:suitId,load:a.load||[0,0,0,0,0,0],flareJet,slashArc:makeWorldSlash(suit.torso),armorParts,mag:suit.grip.getObjectByName('Magazine'),body:g,flare,shade:shadow(scene,a.x,a.z,2.5),phase:0,blast:0}
 }
@@ -3432,7 +3414,7 @@ function advanceTracer(f){
  f.o.lookAt(end)
 }
 function receive(m){
-if(m.type==='welcome'){me=m.id;return}
+if(m.type==='welcome'){wire=m.wire===2?2:1;me=m.id;return}
 if(m.type==='pickup'){pickupWeapon(m.w,m.ammo);return}
 if(m.type==='swing'){
  const b=peers.get(m.id)
@@ -3450,7 +3432,7 @@ if(m.to===me){if(m.origin)incomingFrom(V(...m.origin).sub(p));hurt=.46;sound(250
 return
 }
 if(m.type!=='state'||mode==='menu')return
-if(m.seq)queueFrame(m)
+if(m.seq&&!queueFrame(m))return
 if(Number.isInteger(m.map)&&m.map!==currentMap)applyMap(m.map)
 if(m.bombs)syncFrags(m.bombs)
 if(m.pickups)syncGroundGuns(m.pickups)
@@ -3485,7 +3467,7 @@ elapsed+=dt
 if(hp&&online&&!winner)player(dt)
 else{hurt-=dt;ttl-=dt;hit-=dt;shoot=tap=false}
 hands.visible=!!hp&&online&&!winner&&!climb
-if((netTime-=dt)<=0){netTime=webRoom?.04:.024;transmit('move')}
+if((netTime-=dt)<=0){netTime=Math.max(0,netTime+(webRoom?.04:.024));transmit('move')}
 for(let i=fx.length-1;i>=0;i--){
  let f=fx[i]
  if((f.time-=dt)<=0){
