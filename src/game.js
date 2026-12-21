@@ -2973,7 +2973,14 @@ function webSocketBridge(){
  const fail=reason=>{if(socket===ws){leave(reason);networkMenu();$('tip').textContent=reason}}
  roomTimer=setTimeout(()=>fail('Không kết nối được. Kiểm tra mã phòng hoặc thử mạng khác.'),22000)
  const serverName='vanta21-'+roomCode
- const session=peer=new Peer(hosting?serverName:undefined,{secure:true,debug:0})
+ const iceServers=[
+  {urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun2.l.google.com:19302','stun:stun.cloudflare.com:3478']},
+  {urls:'turn:openrelay.metered.ca:80',username:'openrelayproject',credential:'openrelayproject'},
+  {urls:'turn:openrelay.metered.ca:443',username:'openrelayproject',credential:'openrelayproject'},
+  {urls:'turn:openrelay.metered.ca:443?transport=tcp',username:'openrelayproject',credential:'openrelayproject'},
+  {urls:'turns:openrelay.metered.ca:443?transport=tcp',username:'openrelayproject',credential:'openrelayproject'}
+ ]
+ const session=peer=new Peer(hosting?serverName:undefined,{secure:true,debug:0,config:{iceServers,iceCandidatePoolSize:4}})
  function connectLocal(push){
   ws.readyState=1;ws.send=push
   clearTimeout(roomTimer);ws.onopen()
@@ -2982,7 +2989,7 @@ function webSocketBridge(){
   const events={}
   const channel={readyState:1,bufferedAmount:0,on:(k,f)=>events[k]=f,send,close}
   handler(channel)
-  return {input:s=>{if(typeof s==='string'&&s.length<1025)events.message?.(s)},close:()=>{channel.readyState=3;events.close?.()}}
+  return {input:s=>{if(typeof s==='string'&&s.length<4096)events.message?.(s)},close:()=>{channel.readyState=3;events.close?.()}}
  }
  session.on('error',err=>{
   if(hosting&&online&&err.type!=='network')return
