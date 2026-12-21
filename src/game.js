@@ -1191,16 +1191,28 @@ initWeaponGLBs((w,k)=>{
  }
  if(showing)redrawKit()
 })
+function refreshPeersForSuit(suitId){
+ for(const [id,b] of peers){
+  if((b.suit??0)!==suitId)continue
+  const pos=b.body.position.clone(),rotY=b.body.rotation.y,vis=b.body.visible,load=b.load
+  scene.remove(b.body,b.shade)
+  const next=soldier({id,load,x:pos.x,y:pos.y,z:pos.z,yaw:rotY})
+  next.body.visible=next.shade.visible=vis
+  peers.set(id,next)
+ }
+}
 initMaleFBX(()=>{
  for(const k of [...wardrobe.keys()])if(k.startsWith('0_'))wardrobe.delete(k)
  if(avatar&&cfg.load[0]===0)avatar.kit=''
  if(cfg.load[0]===0)rebuildFirstPersonFBX(0)
+ refreshPeersForSuit(0)
  if(showing&&cfg.load[0]===0)redrawKit()
 })
 initFemaleFBX(()=>{
  for(const k of [...wardrobe.keys()])if(k.startsWith('1_'))wardrobe.delete(k)
  if(avatar&&cfg.load[0]===1)avatar.kit=''
  if(cfg.load[0]===1)rebuildFirstPersonFBX(1)
+ refreshPeersForSuit(1)
  if(showing&&cfg.load[0]===1)redrawKit()
 })
 let W,H,U,D
@@ -3174,7 +3186,8 @@ let ws=socket=webRoom?webSocketBridge():new WebSocket('ws://'+location.host)
 ws.onopen=()=>ws.send(JSON.stringify({type:'join',name:$('nickname').value,load:cfg.load,primary:cfg.primary,map:cfg.map}))
 ws.onmessage=e=>{if(ws===socket)receive(JSON.parse(e.data))}
 ws.onclose=e=>{if(ws===socket)leave(e.code===4001?'Phòng đã đủ 8 người.':'Đã ngắt kết nối với phòng LAN.')}
-try{await engage()}catch{start()}
+try{await engage()}catch{}
+if(mode!=='play')start()
 }
 function leave(msg=''){
 let ws=socket;socket=null;lan=online=lastOnline=false;ws?.close()

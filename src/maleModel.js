@@ -131,6 +131,9 @@ function getSharedClips(){
 
 function loadCharacterFBX(url,texUrl,targetHeight,useFemaleIdle,assign,onReady){
  if(typeof window==='undefined'||location.protocol==='file:')return
+ // Preload texture in parallel with the FBX so web/GitHub Pages loads 3-5s faster
+ const tex=new T.TextureLoader().load(texUrl)
+ tex.colorSpace=T.SRGBColorSpace;tex.flipY=true;tex.anisotropy=4
  // Optimized FBXs still reference the source material by its Blender image name.
  const manager=new T.LoadingManager()
  manager.setURLModifier(path=>/\/Image_\d+_\d+$/.test(path)?texUrl:path)
@@ -139,8 +142,6 @@ function loadCharacterFBX(url,texUrl,targetHeight,useFemaleIdle,assign,onReady){
   const drop=[]
   base.traverse(o=>{if(o.isLight||o.isCamera)drop.push(o)})
   for(const o of drop)o.parent?.remove(o)
-  const tex=new T.TextureLoader().load(texUrl)
-  tex.colorSpace=T.SRGBColorSpace;tex.flipY=true;tex.anisotropy=4
   base.traverse(o=>{
    if(o.isMesh){
     o.castShadow=false;o.receiveShadow=false;o.frustumCulled=false
