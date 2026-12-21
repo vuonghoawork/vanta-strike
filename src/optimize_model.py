@@ -56,14 +56,28 @@ if ext in ('.glb', '.gltf') and len(meshes) >= 1 and before_tris > target_tris:
 
     bm = bmesh.new()
     bm.from_mesh(low.data)
-    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0003)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.00005)
+    bmesh.ops.dissolve_degenerate(bm, dist=0.00005, edges=bm.edges)
+    wire_edges = [e for e in bm.edges if len(e.link_faces) == 0]
+    if wire_edges:
+        bmesh.ops.delete(bm, geom=wire_edges, context='EDGES')
+    gt2_edges = sum(1 for e in bm.edges if len(e.link_faces) > 2)
     bm.to_mesh(low.data)
     bm.free()
 
-    # 3. Decimate watertight low-poly cleanly to target_tris
+    # 3. If high-poly AI mesh has heavy non-manifold soup (which locks COLLAPSE decimate and crushes outer silhouette),
+    # rebuild a 100% manifold outer shell via fine Voxel Remesh first so ALL target_tris go into crisp outer detail!
     bpy.ops.object.select_all(action='DESELECT')
     low.select_set(True)
     bpy.context.view_layer.objects.active = low
+    if gt2_edges > 500:
+        max_dim = max(low.dimensions.x, low.dimensions.y, low.dimensions.z, 0.1)
+        rm = low.modifiers.new(name='AAARemesh', type='REMESH')
+        rm.mode = 'VOXEL'
+        rm.voxel_size = max_dim / 320.0
+        rm.adaptivity = 0.0
+        rm.use_smooth_shade = True
+        bpy.ops.object.modifier_apply(modifier=rm.name)
     low.data.calc_loop_triangles()
     cur_tris = len(low.data.loop_triangles)
     if cur_tris > target_tris:
