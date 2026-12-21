@@ -3274,7 +3274,7 @@ $('leave').onclick=()=>leave()
 async function joinMatch(fromQR=false){
 if(lan)return
 if(!touch||navigator.userActivation?.isActive)enableAudio()
-frames.length=0;displayed=null;previousView=null;training=trace=false;lan=true;life=me=0;online=false;roster=[];winner='';resetIn=respawn=0
+frames.length=0;displayed=null;previousView=null;netOffset=null;training=trace=false;lan=true;life=me=0;online=false;roster=[];winner='';resetIn=respawn=0
 let ws=socket=webRoom?webSocketBridge():new WebSocket('ws://'+location.host)
 ws.onopen=()=>ws.send(JSON.stringify({type:'join',name:$('nickname').value,load:cfg.load,primary:cfg.primary,map:cfg.map}))
 ws.onmessage=e=>{if(ws===socket)receive(JSON.parse(e.data))}
@@ -3288,21 +3288,25 @@ for(let b of peers.values())scene.remove(b.body,b.shade)
 peers.clear();mode='menu';if(document.pointerLockElement)document.exitPointerLock?.();goHome();$('tip').textContent=msg
 }
 const frames=[]
-let displayed=null,previousView=null
+let displayed=null,previousView=null,netOffset=null
 function queueFrame(m){
  const last=frames.at(-1)
  if(last&&last.seq>=m.seq)return
- m.received=performance.now()
+ const rx=performance.now()
+ m.received=rx
+ const sampleOff=rx-m.at
+ netOffset=netOffset===null?sampleOff:netOffset+(sampleOff-netOffset)*(sampleOff<netOffset?.22:.04)
  frames.push(m)
- if(frames.length>12)frames.shift()
+ if(frames.length>24)frames.shift()
 }
 function presentFrame(dt=.016){
  const last=frames.at(-1)
  if(!last)return
- // Buffer one update. Interpolate between real samples and freeze on packet loss.
+ // Adaptive AAA jitter buffer: 115ms on Internet WSS relay, 42ms on local LAN
  const now=performance.now()
- const offset=Math.min(...frames.map(f=>f.received-f.at))
- const time=Math.min(last.at,now-offset-42)
+ const bufMs=webRoom?115:42
+ const offset=netOffset??(last.received-last.at)
+ const time=Math.min(last.at,now-offset-bufMs)
  let i=frames.findIndex(f=>f.at>=time)
  if(i<0)i=frames.length-1
  const hi=frames[i],lo=frames[Math.max(0,i-1)]
@@ -3317,8 +3321,19 @@ function presentFrame(dt=.016){
 }
 function showPeer(b,a,dt=.016){
  const pos=b.body.position
- pos.set(a.x,a.y,a.z)
- b.shade.position.set(a.x,support(pos)+.014,a.z)
+ const snap=!b._placed||b.life!==a.life||pos.distanceToSquared(V(a.x,a.y,a.z))>20
+ if(snap){
+  pos.set(a.x,a.y,a.z)
+  b.body.rotation.y=a.yaw
+  b._placed=true
+ }else{
+  const kPos=1-Math.exp(-dt*(webRoom?18:28))
+  const kRot=1-Math.exp(-dt*(webRoom?16:26))
+  pos.x+=(a.x-pos.x)*kPos;pos.y+=(a.y-pos.y)*kPos;pos.z+=(a.z-pos.z)*kPos
+  const dy=Math.atan2(Math.sin(a.yaw-b.body.rotation.y),Math.cos(a.yaw-b.body.rotation.y))
+  b.body.rotation.y+=dy*kRot
+ }
+ b.shade.position.set(pos.x,support(pos)+.014,pos.z)
  b.body.visible=b.shade.visible=!!a.hp
  if(a.hp)motionSound(b,a)
  let climbLip=null,climbRight=null,climbHandYaw=0
@@ -3332,7 +3347,6 @@ function showPeer(b,a,dt=.016){
   boots:!!a.boots,airDash:a.airDash||0,doubleJump:a.doubleJump||0,
   slide:a.slide||0,prone:a.prone||0,crouch:a.crouch||0,climbing:a.climbing,climbU:a.climbU||0,climbLip,climbRight,climbHandYaw,
   remaining:a.reload||0,swap:a.sw||0,pickup:a.pk||0,ads:a.ads||0,pitch:a.pitch,blast:a.blast||0})
- b.body.rotation.y=a.yaw
  battlePose(b)
  if(b.fbx){
   const moving=(a.stride||0)>.06
@@ -3471,7 +3485,7 @@ elapsed+=dt
 if(hp&&online&&!winner)player(dt)
 else{hurt-=dt;ttl-=dt;hit-=dt;shoot=tap=false}
 hands.visible=!!hp&&online&&!winner&&!climb
-if((netTime-=dt)<=0){netTime=.024;transmit('move')}
+if((netTime-=dt)<=0){netTime=webRoom?.04:.024;transmit('move')}
 for(let i=fx.length-1;i>=0;i--){
  let f=fx[i]
  if((f.time-=dt)<=0){

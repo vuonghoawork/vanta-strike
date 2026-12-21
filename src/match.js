@@ -58,7 +58,7 @@ let seq=0
 function snapshot(){
 let now=Date.now()
 const frame={type:'state',seq:++seq,at:now,map:mapId,pickups:pickups.filter(g=>g.respawnAt<=now).map(g=>[g.id,g.w,g.x,g.z,g.rot,g.skin||0,g.ammo??mags[g.w]]),bombs:bombs.map(b=>[b.id,...b.pos.toArray(),...b.v.toArray(),b.fuse,b.owner.load[5],b.owner.load[0]]),winner,reset:Math.max(0,reset-now),list:Array.from(players.values(),({reloadEnd,swapEnd,pickupEnd,owned,...a})=>({ ...a,owned:owned.reduce((m,v,i)=>m|(v?1<<i:0),0),actionAge:(now-a.actionStart)/1000,blast:Math.max(0,.075-(now-a.fired)/1000),reload:Math.max(0,(reloadEnd-now)/1000),sw:Math.max(0,(swapEnd-now)/1000),pk:Math.max(0,(pickupEnd-now)/1000),dead:Math.max(0,a.dead-now),shield:a.shield>now}))}
-history.push(frame);while(history.length>32||now-history[0].at>650)history.shift()
+history.push(frame);while(history.length>64||now-history[0].at>1500)history.shift()
 all(frame)
 }
 function shoot(a,m,now){
@@ -128,12 +128,14 @@ if(!action)all({type:'shot',id:a.id,w:a.w,skin:a.load[a.w+1]||0,suit:a.load[0]||
 applyDamage(a,damage,now,start,heads)
 }
 function applyDamage(a,damage,now,origin,heads){
+let changed=false
 for(let [b,n] of damage){
-const amount=Math.min(b.hp,n);b.hp-=amount
+const amount=Math.min(b.hp,n);b.hp-=amount;changed=true
 if(!b.hp){b.dead=now+3000;b.deaths++;a.kills++}
 all({type:'hit',damage:amount,head:!!heads?.has(b),origin:origin.toArray(),from:a.id,to:b.id,kill:!b.hp,name:a.name,victim:b.name})
 if(a.kills>=10){winner=a.name;reset=now+8000;break}
 }
+if(changed)snapshot()
 }
 wss.on('connection',ws=>{
 if(players.size>=8){ws.close(4001,'Full');return}
@@ -162,7 +164,7 @@ const standingY=m.y+slide*.68+lowerBy(crouch,prone)
 if(m.y<.22||standingY>9.8)return
 if(Math.abs(m.x)>19.55||Math.abs(m.z)>19.55||standingY<1.64||m.y>9.8||Math.abs(m.pitch)>1.6||Math.abs(m.yaw)>1e6)return
 if(blocks.some(b=>standingY<1.648+b.max.y&&m.x>b.min.x-.44&&m.x<b.max.x+.44&&m.z>b.min.z-.44&&m.z<b.max.z+.44))return
-if(Math.hypot(m.x-a.x,m.z-a.z)>5+Math.min(12,(now-last)*.009))return
+if(Math.hypot(m.x-a.x,m.z-a.z)>8+Math.min(18,(now-last)*.022))return
 last=now
 const nextW=heldSlot(m.w)
 const climbLip=m.climbing===true&&Array.isArray(m.climbLip)&&m.climbLip.length===3&&m.climbLip.every(Number.isFinite)?m.climbLip:null
