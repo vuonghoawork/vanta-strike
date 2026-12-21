@@ -16,6 +16,6 @@ export function framePair(history,view,now){
  const [lo,hi,t]=view
  if(!Number.isInteger(lo)||!Number.isInteger(hi)||hi<lo||hi-lo>6||!Number.isFinite(t)||t<0||t>1)return null
  const a=history.find(s=>s.seq===lo),b=history.find(s=>s.seq===hi)
- if(!a||!b||b.at-a.at>220||now-a.at>550)return null
+ if(!a||!b||b.at-a.at>320||now-a.at>1200)return null
  return [a,b,t]
 }

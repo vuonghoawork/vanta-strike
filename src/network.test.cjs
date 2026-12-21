@@ -19,7 +19,7 @@ async function main(){
  assert(Math.abs(samplePose(a,b,.5).yaw)>3.13)
  const history=[{at:100,seq:1},{at:230,seq:5}]
  assert(framePair(history,[1,5,.5],510))
- assert(!framePair(history,[1,5,.5],660))
+ assert(!framePair(history,[1,5,.5],1350))
  const server=new WebSocketServer({host:'127.0.0.1',port:0})
  const stop=createMatch(server),clients=[]
  try{

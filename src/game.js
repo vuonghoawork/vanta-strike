@@ -3315,9 +3315,18 @@ function presentFrame(dt=.016){
 }
 function showPeer(b,a,dt=.016){
  const pos=b.body.position
- // This pose also supplies the server's rewind cursor. Don't filter it twice.
- pos.set(a.x,a.y,a.z)
- b.body.rotation.y=a.yaw
+ const snap=!b._placed||b.life!==a.life||pos.distanceToSquared(V(a.x,a.y,a.z))>20
+ if(snap){
+  pos.set(a.x,a.y,a.z)
+  b.body.rotation.y=a.yaw
+  b._placed=true
+ }else{
+  const kPos=1-Math.exp(-dt*(webRoom?16:24))
+  const kRot=1-Math.exp(-dt*(webRoom?15:22))
+  pos.x+=(a.x-pos.x)*kPos;pos.y+=(a.y-pos.y)*kPos;pos.z+=(a.z-pos.z)*kPos
+  const dy=Math.atan2(Math.sin(a.yaw-b.body.rotation.y),Math.cos(a.yaw-b.body.rotation.y))
+  b.body.rotation.y+=dy*kRot
+ }
  b.shade.position.set(pos.x,support(pos)+.014,pos.z)
  b.body.visible=b.shade.visible=!!a.hp
  if(a.hp)motionSound(b,a)

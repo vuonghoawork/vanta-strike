@@ -25,20 +25,30 @@ export function decodeState(m){
  return {...m,list}
 }
 
-// Estimate transit variation independently of wall-clock differences.
+// Smooth AAA clock-rate playout: glides steadily without freeze-and-teleport jumps.
 export function playout(){
- let offset,jitter=0,cursor=-Infinity
+ let offset,jitter=0,cursor=-Infinity,lastNow=null
  return {
   push(at,rx){
    const transit=rx-at
    if(offset===undefined)offset=transit
    const delta=transit-offset
    jitter+=(Math.min(120,Math.abs(delta))-jitter)*.12
-   offset+=delta*(delta<0?.3:.025)
+   offset+=delta*(delta<0?.22:.04)
   },
   time(now,latest,internet){
-   const delay=(internet?68:40)+Math.min(internet?105:55,jitter*1.8)
-   cursor=Math.min(latest,Math.max(cursor,now-offset-delay))
+   if(offset===undefined)return latest
+   const delay=(internet?95:42)+Math.min(internet?110:45,jitter*1.5)
+   const target=now-offset-delay
+   if(!Number.isFinite(cursor)||lastNow===null||Math.abs(target-cursor)>450){
+    cursor=Math.min(latest,target)
+   }else{
+    const dt=Math.max(0,Math.min(60,now-lastNow))
+    const err=target-cursor
+    const rate=Math.max(.88,Math.min(1.14,1+err/220))
+    cursor=Math.min(latest,cursor+dt*rate)
+   }
+   lastNow=now
    return cursor
   }
  }
