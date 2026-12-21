@@ -731,10 +731,10 @@ function buildRigInstance(tpl,wrapName){
      (pistol?-.412-.145*raise:-.294-.022*raise)+.044*sprint+.028*recoil)
     const moveAmt=(grip.userData.stride||0)*(1-raise*.85)*(1-prone)
     if(moveAmt>.01){
-     const ph=grip.userData.phase||0,spBoost=1+sprint*1.45
-     offset.x+=Math.sin(ph)*.048*moveAmt*spBoost
-     offset.y+=(Math.abs(Math.sin(ph))-.5)*.032*moveAmt*spBoost
-     offset.z+=Math.cos(ph)*.024*moveAmt*spBoost
+     const ph=grip.userData.phase||0,spBoost=1+sprint*.55
+     offset.x+=Math.sin(ph)*.024*moveAmt*spBoost
+     offset.y+=(Math.abs(Math.sin(ph))-.5)*.018*moveAmt*spBoost
+     offset.z+=Math.cos(ph)*.012*moveAmt*spBoost
     }
     // Fold the elbows slightly to keep the short grip close to the chest.
     if(pistol){
