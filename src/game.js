@@ -3251,10 +3251,8 @@ function showPeer(b,a,dt=.016){
  if(b.flareJet)b.flareJet.visible=false
 }
 function shotView(){
- if(!displayed||!previousView||previousView.life!==life)return {}
- const {eye,rotation,shift}=previousView
- const aim=aimFrom(eye,rotation,shift)
- return {view:displayed,aim:aim.toArray(),...previousView.pose}
+ const aim=V(0,0,-1).applyQuaternion(firingRotation())
+ return {view:displayed||null,aim:aim.toArray(),x:p.x,y:p.y,z:p.z,yaw:freeBody?bodyYaw:yaw,pitch:cam.rotation.x,crouch,prone,phase:walk,stride:bob,air:!grounded,slide:slidePose}
 }
 
 function transmit(type,extra={}){
@@ -3286,49 +3284,45 @@ if(suit.fbx){
 flare.visible=false;g.position.set(a.x,a.y,a.z)
 return {...suit,suit:suitId,load:a.load||[0,0,0,0,0,0],flareJet,slashArc:makeWorldSlash(suit.torso),armorParts,mag:suit.grip.getObjectByName('Magazine'),body:g,flare,shade:shadow(scene,a.x,a.z,2.5),phase:0,blast:0}
 }
-// The host resolves each pellet only once. Both views draw to that exact contact.
+// The host resolves each pellet only once. Both views fly the exact same AAA 3D bullet from muzzle to contact.
 function showShot(m){
  if(mode!=='play')return
  const own=m.id===me,b=peers.get(m.id),skin=m.skin??(own?cfg.load[m.w+1]:b?.load?.[m.w+1])??0
+ const sniper=isBarret(m.w,own?cfg.load:b?.load)
  const count=projectileCount(m.w,skin),w=count>1
  if(!own){
   if(!b)return
   b.blast=.075
-  if(b.flareJet)b.flareJet.material.rotation=rand()*6.28
   remoteSound(b.body.position,w?'shotgun':m.w===2?'pistol':'rifle')
  }
  if(!Array.isArray(m.paths)||m.paths.length!==count)return
  const tip=b?.grip.children[m.w]?.userData.muzzle
  const src=own?muzzle():tip?b.grip.localToWorld(V(...tip)):b.flare.getWorldPosition(V())
+ const pal=weaponVfx(m.w,skin)
+ const speed=sniper?140:m.w===0?95:m.w===2?85:78
  for(const path of m.paths){
   if(!Array.isArray(path)||path.length!==4||!path.every(Number.isFinite))continue
   const end=V(...path),kind=path[3],distance=src.distanceTo(end)
   if(distance>125)continue
-  if(kind===1){
-   markShot(end,w)
-   
+  if(distance<.2){
+   if(kind===1){markShot(end,w);sparks(end,pal.tracer,2)}
+   continue
   }
-  if(distance<(own?1.1:.04))continue
-  const pal=weaponVfx(m.w,skin)
-  const width=m.w===1?(own?.024:.032):m.w===2?(own?.01:.018):(own?.016:.034)
-  const line=box(scene,pal.tracer,...src.toArray(),width,width,distance,false)
-  line.lookAt(end)
-  const tip=glow(line,pal.tracerTip,0,0,0,1)
-  const duration=clamp((m.w===1?.115:m.w===2?.08:.098)+distance*.0013,.08,.17)
-  fxObj(line,V(),duration)
+  const o=makeBulletMesh(pal,sniper,m.w)
+  o.position.copy(src)
+  o.lookAt(end)
+  const duration=Math.max(.02,distance/speed)
+  fxObj(o,V(),duration)
   const f=fx[fx.length-1]
-  f.tracer={src,end,distance,tip,width,tipScale:m.w===1?8:m.w===2?4.2:6}
+  f.tracer={src:src.clone(),end,kind,w,pal}
   advanceTracer(f)
  }
 }
 function advanceTracer(f){
- const {src,end,distance,tip,width,tipScale=6}=f.tracer
- const t=1-f.time/f.max,head=Math.min(1,.34+t*1.35),tail=Math.max(0,(t-.22)/.78)
- const length=distance*(head-tail)
- f.o.position.lerpVectors(src,end,(head+tail)/2)
- f.o.scale.set(width*(1-tail),width*(1-tail),length)
- tip.position.z=-length*.5
- tip.scale.setScalar(tipScale)
+ const {src,end}=f.tracer
+ const u=clamp(1-f.time/f.max,0,1)
+ f.o.position.lerpVectors(src,end,u)
+ f.o.lookAt(end)
 }
 function receive(m){
 if(m.type==='welcome'){me=m.id;return}
@@ -3385,7 +3379,21 @@ if(hp&&online&&!winner)player(dt)
 else{hurt-=dt;ttl-=dt;hit-=dt;shoot=tap=false}
 hands.visible=!!hp&&online&&!winner&&!climb
 if((netTime-=dt)<=0){netTime=.024;transmit('move')}
-for(let i=fx.length-1;i>=0;i--){let f=fx[i];if((f.time-=dt)<=0){scene.remove(f.o);fx.splice(i,1)}else if(f.tracer)advanceTracer(f);else f.o.position.addScaledVector(f.v,dt)}
+for(let i=fx.length-1;i>=0;i--){
+ let f=fx[i]
+ if((f.time-=dt)<=0){
+  if(f.tracer){
+   const {end,kind,w,pal}=f.tracer
+   if(kind===1){
+    const onBarrier=Math.abs(end.x)>20.1||Math.abs(end.z)>20.1
+    sparks(end,onBarrier?0x72fff1:pal.tracer,onBarrier?5:2)
+    markShot(end,w)
+   }else if(kind===2)sparks(end,0xffc879,3)
+  }
+  scene.remove(f.o);fx.splice(i,1)
+ }else if(f.tracer)advanceTracer(f)
+ else f.o.position.addScaledVector(f.v,dt)
+}
 }
 function standings(txt,rect,x,y,a,dark){
 let status=!online?'ĐANG KẾT NỐI…':winner?winner+' thắng  •  Ván mới sau '+resetIn+'s':!hp?'HỒI SINH SAU '+respawn+'s':roster.length<2?'ĐỢI ĐỐI THỦ  •  '+(webRoom?roomCode:location.host):''

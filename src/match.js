@@ -65,7 +65,6 @@ function shoot(a,m,now){
 if(a.w>=0&&!a.owned[a.w])return
 if(now<a.next-22)return
 const pair=framePair(history,m.view,now)
-if(m.view&&!pair)return
 const paths=[],targets=[],heads=new Set()
 const action=a.w<0?([6,7,8].includes(m.action)?m.action:7):a.w===3?([1,2,3,4].includes(m.action)?m.action:1):a.w===4?5:0
 if(action===5&&!a.grenades)return
@@ -88,7 +87,7 @@ let start=new V(a.x,a.y,a.z),damage=new Map(),aim=new V(0,0,-1)
 let rotation=new Euler(a.pitch,a.yaw,0,'YXZ')
 if(Array.isArray(m.aim)&&m.aim.length===3&&m.aim.every(Number.isFinite)){
  const dir=new V(...m.aim).normalize()
- if(m.freeBody||dir.dot(aim.clone().applyEuler(rotation))>.35)rotation.set(Math.asin(dir.y),Math.atan2(-dir.x,-dir.z),0,'YXZ')
+ if(m.freeBody||dir.dot(aim.clone().applyEuler(rotation))>.20)rotation.set(Math.asin(Math.max(-1,Math.min(1,dir.y))),Math.atan2(-dir.x,-dir.z),0,'YXZ')
 }
 if(action&&a.w>=0&&a.w!==3)all({type:'swing',id:a.id,action})
 if(action===5){
@@ -96,9 +95,9 @@ if(action===5){
  bombs.push({...throwFrag(start,aim.clone().applyEuler(rotation)),id:++bombId,owner:a,at:now})
  return
 }
-const sniper=isBarret(a.w,a.load)
+const sniper=isBarret(a.w,a.load),adsAmt=m.ads===true?1:Number.isFinite(m.ads)?Math.max(0,Math.min(1,m.ads)):0
 for(let j=0;j<projectileCount(a.w,a.load[2]);j++){
-let radius=a.w===1?Math.sqrt(j/9)*((m.ads===true||m.ads>.5)?.068:.099):0
+let radius=!sniper&&a.w===1?Math.sqrt(j/9)*(.083-.035*adsAmt):0
 let d=aim.clone().set(Math.cos(j*2.4+now)*radius,Math.sin(j*2.4+now)*radius,-1).normalize().applyEuler(rotation)
 ray.set(start,d)
 let dist=a.w<0?1.95:a.w===3?Math.max(reach,2.65):70,target,value,head=false
